@@ -93,8 +93,8 @@ kbd { font-family: var(--mono); font-size: 11px; padding: 2px 6px; border-radius
 
 /* ---------- Vues ---------- */
 #view { outline: none; }
-.view { animation: rise .45s var(--ease) both; }
-@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+.view.enter { animation: rise .5s cubic-bezier(.25,.6,.3,1) both; }
+@keyframes rise { from { opacity: 0; transform: translateY(4px); } }
 .section { margin: 26px 0 0; }
 .section:first-child { margin-top: 0; }
 .sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 2px 12px; }

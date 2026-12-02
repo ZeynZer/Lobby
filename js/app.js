@@ -1,6 +1,6 @@
 import { OWNER, PAGES, CATEGORIES, PROJECTS, KNOWN_NO_PAGES, PUSH_SNAPSHOT, allItems } from './data.js';
 
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -93,31 +93,37 @@ async function ping(url) {
   } catch { return { ok: false, ms: null, at: Date.now() }; }
   finally { clearTimeout(t); }
 }
+let quiet = false;
 async function checkAll(force = false) {
-  if (checking || !navigator.onLine) { if (!navigator.onLine) toast('Hors connexion : vérification impossible'); return; }
-  checking = true; paintStatusPill();
+  if (checking || !navigator.onLine) { if (!navigator.onLine && force) toast('Hors connexion : vérification impossible'); return; }
   const list = items().filter(i => i.url && (force || !status[i.id] || Date.now() - status[i.id].at > 5 * 60e3));
+  if (!list.length) return;
+  quiet = !force; // automatique : on met à jour sans indicateur qui clignote
+  checking = true; paintStatusPill();
   const queue = [...list];
   await Promise.all(Array.from({ length: 6 }, async () => {
     while (queue.length) {
       const i = queue.shift();
+      const prev = status[i.id];
       status[i.id] = await ping(i.url);
-      paintStatus(i.id);
+      if (!quiet || !prev || prev.ok !== status[i.id].ok) paintStatus(i.id);
     }
   }));
   sessionStorage.setItem('lobby.status', JSON.stringify(status));
-  checking = false; paintStatusPill();
+  checking = false; quiet = false;
+  items().forEach(i => $$(`[data-lat="${i.id}"]`).forEach(el => { el.textContent = latText(i.id); }));
+  paintStatusPill();
 }
 function statusDot(id) {
   const s = status[id];
-  const cls = !s ? (checking ? 'wait' : '') : s.ok ? 'ok' : 'ko';
+  const cls = !s ? (checking && !quiet ? 'wait' : '') : s.ok ? 'ok' : 'ko';
   return `<i class="dot ${cls}" data-dot="${id}" title="${!s ? 'Non vérifié' : s.ok ? 'En ligne' : 'Hors ligne'}"></i>`;
 }
 function latText(id) { const s = status[id]; return s?.ms ? `${s.ms} ms` : s && !s.ok ? 'hors ligne' : ''; }
 function paintStatus(id) {
   $$(`[data-dot="${id}"]`).forEach(el => { el.outerHTML = statusDot(id); });
   $$(`[data-lat="${id}"]`).forEach(el => { el.textContent = latText(id); });
-  paintStatusPill();
+  if (!quiet) paintStatusPill(); // en mode discret, la pastille ne change qu'une fois, à la fin
 }
 function paintStatusPill() {
   const list = items().filter(i => i.url);
@@ -125,8 +131,10 @@ function paintStatusPill() {
   const ok = done.filter(i => status[i.id].ok).length;
   const ko = done.length - ok;
   const pill = $('#statusPill');
-  const cls = checking ? 'wait' : !done.length ? '' : ko ? 'ko' : 'ok';
-  pill.innerHTML = `<i class="dot ${cls}"></i><span>${checking ? '…' : done.length ? (ko ? `${ko}<span class="full"> hors ligne</span>` : `${ok}/${list.length}<span class="full"> en ligne</span>`) : 'Statut'}</span>`;
+  const busy = checking && !quiet;
+  const cls = busy ? 'wait' : !done.length ? '' : ko ? 'ko' : 'ok';
+  const html = `<i class="dot ${cls}"></i><span>${busy ? '…' : done.length ? (ko ? `${ko}<span class="full"> hors ligne</span>` : `${ok}/${list.length}<span class="full"> en ligne</span>`) : 'Statut'}</span>`;
+  if (pill.innerHTML !== html) pill.innerHTML = html; // pas de réécriture inutile
   const st = $('#statOnline'); if (st) st.textContent = done.length ? `${ok}/${list.length}` : '—';
 }
 
@@ -531,7 +539,7 @@ function closeSheet() {
   $('#sheetWrap').hidden = true; $('#sheetWrap').dataset.id = '';
   document.body.style.overflow = '';
   if (location.hash.startsWith('#/p/')) history.back();
-  if (current === 'projets' || current === 'home') render();
+  else render();
 }
 
 /* ============================================================
@@ -679,7 +687,7 @@ const bg = (() => {
   function size() {
     dpr = Math.min(1.5, devicePixelRatio || 1); w = innerWidth; h = innerHeight;
     c.width = w * dpr; c.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    stars = Array.from({ length: Math.round((w * h) / 9000) }, () => ({ x: Math.random() * w, y: Math.random() * h, r: Math.random() * 1.2 + .2, p: Math.random() * 6.28, s: Math.random() * .6 + .2 }));
+    if (!stars.length) stars = Array.from({ length: 160 }, () => ({ x: Math.random(), y: Math.random(), r: Math.random() * 1.2 + .2, p: Math.random() * 6.28, s: Math.random() * .6 + .2 }));
     draw();
   }
   function blob(x, y, r, col, a) {
@@ -695,19 +703,19 @@ const bg = (() => {
     blob(w * (.5 + .15 * Math.sin(t * .00007)), h * (1 + .05 * Math.sin(t * .0001)), m * .6, cols[0], .12);
     for (const s of stars) {
       ctx.globalAlpha = .25 + .55 * (0.5 + 0.5 * Math.sin(s.p + t * .001 * s.s));
-      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.283); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(s.x * w, s.y * h, s.r, 0, 6.283); ctx.fill();
     }
     ctx.globalAlpha = 1;
   }
   function loop(ts) {
     raf = requestAnimationFrame(loop);
     if (ts - last < 33) return; // ~30 i/s suffisent
-    last = ts; t = ts; draw();
+    t += Math.min(ts - (last || ts), 50); last = ts; draw();
   }
-  addEventListener('resize', () => { cancelAnimationFrame(raf); size(); if (S.motion && !reduce) raf = requestAnimationFrame(loop); });
+  let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(size, 120); });
   return {
     start() { size(); this.resume(); },
-    pause() { cancelAnimationFrame(raf); raf = 0; },
+    pause() { cancelAnimationFrame(raf); raf = 0; last = 0; },
     resume() { if (S.motion && !reduce && !raf) raf = requestAnimationFrame(loop); else draw(); },
     setColors(a, b) { cols = [a, b]; if (w) draw(); },
   };
@@ -730,12 +738,18 @@ function route() {
   current = VIEWS[h] ? h : 'home';
   render(true);
 }
-function render(scrollTop = false) {
+let shown = null, lastHtml = '';
+function render(newPage = false) {
   closeMenu();
   const view = $('#view');
-  const html = `<div class="view">${VIEWS[current]()}</div>`;
-  const swap = () => { view.innerHTML = html; if (scrollTop) scrollTo({ top: 0 }); paintStatusPill(); };
-  if (scrollTop && document.startViewTransition && S.motion) document.startViewTransition(swap); else swap();
+  const body = VIEWS[current]();
+  const isNew = newPage && shown !== current;
+  if (!isNew && shown === current && body === lastHtml) { paintStatusPill(); return; } // rien n'a changé : on ne touche à rien
+  lastHtml = body; shown = current;
+  const y = scrollY;
+  view.innerHTML = `<div class="view${isNew && S.motion ? ' enter' : ''}">${body}</div>`;
+  scrollTo({ top: isNew ? 0 : y });
+  paintStatusPill();
   $$('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === current));
   document.title = { home: 'Lobby · Zeyn', projets: 'Projets · Lobby', apps: 'Apps · Lobby', activite: 'Activité · Lobby', reglages: 'Réglages · Lobby' }[current];
 }

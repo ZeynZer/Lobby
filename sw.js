@@ -1,6 +1,6 @@
 // Lobby · service worker
 // Augmente VERSION à chaque modification pour que l'app se mette à jour.
-const VERSION = 'lobby-1.0.0';
+const VERSION = 'lobby-1.0.1';
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './css/app.css', './js/app.js', './js/data.js',
   './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
