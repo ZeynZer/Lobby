@@ -1,6 +1,6 @@
 import { OWNER, PAGES, CATEGORIES, PROJECTS, KNOWN_NO_PAGES, PUSH_SNAPSHOT, allItems } from './data.js';
 
-const VERSION = '1.0.1';
+const VERSION = '1.0.2';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -466,7 +466,11 @@ const ICONS = {
 function openSheet(id, { push = true } = {}) {
   closeMenu();
   const i = item(id); if (!i) return;
-  if (push && !location.hash.startsWith('#/p/')) history.pushState({ sheet: id }, '', `#/p/${id}`);
+  // Pas d'entrée d'historique : sinon le geste « page suivante » (bord droit sur iPhone) rouvrait la dernière fiche
+  if (!location.hash.startsWith('#/p/')) sheetBase = location.hash || '#/';
+  if (push) history.replaceState(null, '', `#/p/${id}`);
+  const wasHidden = $('#sheetWrap').hidden;
+  if (wasHidden) resetSheetStyles();
   const p = i.project ? i : null;
   const repo = repoUrl(i);
   const r = gh.repos?.[i.repo];
@@ -534,12 +538,38 @@ function openSheet(id, { push = true } = {}) {
       : '<div class="empty">Commits indisponibles (dépôt privé ou hors connexion).</div>';
   });
 }
-function closeSheet() {
-  if ($('#sheetWrap').hidden) return;
-  $('#sheetWrap').hidden = true; $('#sheetWrap').dataset.id = '';
-  document.body.style.overflow = '';
-  if (location.hash.startsWith('#/p/')) history.back();
-  else render();
+// Fermeture façon iOS : la fiche glisse jusqu'en bas (en gardant l'élan du doigt) pendant que le fond s'efface
+let sheetBase = '#/', closing = false;
+const IOS_EASE = 'cubic-bezier(.32,.72,0,1)';
+const isDesktopSheet = () => matchMedia('(min-width: 800px)').matches;
+function resetSheetStyles() {
+  const sh = $('#sheet'), bd = $('#sheetWrap .sheet-backdrop');
+  for (const el of [sh, bd]) { el.style.transition = ''; el.style.transform = ''; el.style.opacity = ''; el.style.animation = ''; }
+}
+function closeSheet({ velocity = 0 } = {}) {
+  const wrap = $('#sheetWrap'), sh = $('#sheet'), bd = wrap.querySelector('.sheet-backdrop');
+  if (wrap.hidden || closing) return;
+  closing = true;
+  const desktop = isDesktopSheet();
+  const from = new DOMMatrixReadOnly(getComputedStyle(sh).transform).m42 || 0;
+  const to = desktop ? 24 : sh.offsetHeight + 60;
+  // Durée calée sur la vitesse du geste : un lancer rapide part vite, une fermeture au bouton prend son temps
+  const dur = velocity > 0 ? Math.max(200, Math.min(420, ((to - from) / velocity) * 1.6)) : desktop ? 260 : 420;
+  sh.style.animation = 'none'; bd.style.animation = 'none';
+  sh.style.transform = `translate3d(0, ${from}px, 0)`;
+  sh.getBoundingClientRect(); // fige le point de départ avant la transition
+  sh.style.transition = `transform ${dur}ms ${IOS_EASE}, opacity ${dur}ms ease`;
+  bd.style.transition = `opacity ${dur}ms ease`;
+  sh.style.transform = desktop ? `translate3d(0, ${to}px, 0) scale(.98)` : `translate3d(0, ${to}px, 0)`;
+  if (desktop) sh.style.opacity = '0';
+  bd.style.opacity = '0';
+  setTimeout(() => {
+    wrap.hidden = true; wrap.dataset.id = ''; closing = false;
+    resetSheetStyles();
+    document.body.style.overflow = '';
+    if (location.hash.startsWith('#/p/')) history.replaceState(null, '', sheetBase);
+    render();
+  }, dur + 20);
 }
 
 /* ============================================================
@@ -732,7 +762,9 @@ function route() {
   if (h.startsWith('p/')) {
     const id = h.slice(2);
     if (!document.querySelector('.view')) { current = item(id)?.project ? 'projets' : 'apps'; render(); }
-    openSheet(id, { push: false }); return;
+    openSheet(id, { push: false });
+    sheetBase = '#/' + (current === 'home' ? '' : current);
+    return;
   }
   if (!$('#sheetWrap').hidden) { $('#sheetWrap').hidden = true; document.body.style.overflow = ''; }
   current = VIEWS[h] ? h : 'home';
@@ -868,12 +900,51 @@ $('#paletteInput').addEventListener('input', () => { palSel = 0; paintPalette();
 $('#paletteList').addEventListener('mousemove', e => { const it = e.target.closest('.it'); if (it && +it.dataset.idx !== palSel) { palSel = +it.dataset.idx; $$('#paletteList .it').forEach(x => x.classList.toggle('on', +x.dataset.idx === palSel)); } });
 $('#searchBtn').onclick = openPalette;
 $('#statusPill').onclick = () => checkAll(true);
-// Glisser la fiche vers le bas pour la fermer (mobile)
+// Glisser la fiche vers le bas pour la fermer (mobile) : suit le doigt 1:1, tient compte de l'élan
 (() => {
-  const sh = $('#sheet'); let y0 = null, dy = 0;
-  sh.addEventListener('touchstart', e => { y0 = sh.scrollTop <= 0 ? e.touches[0].clientY : null; dy = 0; }, { passive: true });
-  sh.addEventListener('touchmove', e => { if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0); sh.style.transform = `translateY(${dy}px)`; }, { passive: true });
-  sh.addEventListener('touchend', () => { sh.style.transition = 'transform .25s'; sh.style.transform = ''; setTimeout(() => sh.style.transition = '', 260); if (dy > 110) closeSheet(); y0 = null; });
+  const sh = $('#sheet'), bd = $('#sheetWrap .sheet-backdrop');
+  let startY = null, dragging = false, dy = 0, samples = [];
+  sh.addEventListener('touchstart', e => {
+    if (closing || e.touches.length > 1 || e.target.closest('textarea, input, select')) { startY = null; return; }
+    startY = e.touches[0].clientY; dragging = false; dy = 0; samples = [];
+  }, { passive: true });
+  sh.addEventListener('touchmove', e => {
+    if (startY == null) return;
+    const y = e.touches[0].clientY;
+    if (!dragging) {
+      // On ne prend la main que si la fiche est tout en haut, qu'on tire vers le bas, et que le navigateur nous laisse faire
+      if (sh.scrollTop > 0 || y <= startY || !e.cancelable) { if (!e.cancelable) startY = null; else startY = y; return; }
+      dragging = true; startY = y;
+      sh.style.animation = 'none'; bd.style.animation = 'none';
+      sh.style.transition = 'none'; bd.style.transition = 'none';
+    }
+    e.preventDefault();
+    const raw = y - startY;
+    dy = raw >= 0 ? raw : -Math.sqrt(-raw) * 2; // vers le haut : petite résistance élastique
+    sh.style.transform = `translate3d(0, ${dy}px, 0)`;
+    bd.style.opacity = String(1 - Math.max(0, Math.min(1, dy / sh.offsetHeight)) * .85);
+    const now = performance.now();
+    samples.push({ y, t: now });
+    while (samples.length > 2 && now - samples[0].t > 100) samples.shift(); // vitesse sur les 100 dernières ms
+  }, { passive: false });
+  const end = () => {
+    if (startY == null) return;
+    startY = null;
+    if (!dragging) return;
+    dragging = false;
+    const a = samples[0], b = samples.at(-1);
+    // px/ms, positif = vers le bas ; si le doigt s'est arrêté avant de lâcher, l'élan retombe à zéro
+    const v = a && b && b.t > a.t && performance.now() - b.t < 120 ? (b.y - a.y) / (b.t - a.t) : 0;
+    if (dy > sh.offsetHeight * 0.28 || (v > 0.35 && dy > 16)) return closeSheet({ velocity: Math.max(v, 0.8) });
+    // Pas assez loin : la fiche revient en place en douceur
+    sh.style.transition = `transform .5s ${IOS_EASE}`;
+    bd.style.transition = 'opacity .35s ease';
+    sh.style.transform = 'translate3d(0, 0, 0)';
+    bd.style.opacity = '1';
+    setTimeout(() => { if (!dragging && !closing) { sh.style.transition = ''; bd.style.transition = ''; } }, 520);
+  };
+  sh.addEventListener('touchend', end);
+  sh.addEventListener('touchcancel', end);
 })();
 
 /* ============================================================
