@@ -1,6 +1,6 @@
-import { OWNER, PAGES, CATEGORIES, PROJECTS, KNOWN_NO_PAGES, PUSH_SNAPSHOT, allItems } from './data.js';
+import { OWNER, PAGES, CATEGORIES, PROJECTS, SKILLS, KNOWN_NO_PAGES, PUSH_SNAPSHOT, allItems } from './data.js';
 
-const VERSION = '1.0.2';
+const VERSION = '1.0.3';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -180,7 +180,7 @@ function launch(id, { repo = false } = {}) {
     save();
   }
   haptic();
-  if (S.newTab) window.open(url, '_blank', 'noopener');
+  if (S.newTab && !i.isSkill) window.open(url, '_blank', 'noopener');
   else location.href = url;
 }
 const haptic = () => { try { navigator.vibrate?.(8); } catch {} };
@@ -213,7 +213,7 @@ function tile(i) {
     <div class="body">
       <div class="name">${statusDot(i.id)}<span>${esc(i.name)}</span>${S.pins.includes(i.id) ? '<svg class="pin" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="m12 17-5 3 1.5-5.5L4 10.5l5.7-.3L12 5l2.3 5.2 5.7.3-4.5 4 1.5 5.5z" fill="currentColor"/></svg>' : ''}</div>
       <div class="desc">${esc(i.desc || '')}</div>
-      <div class="meta"><span>${pushedAt(i) ? ago(pushedAt(i)) : esc(hostOf(i.url))}</span><span class="lat" data-lat="${i.id}">${latText(i.id)}</span></div>
+      <div class="meta"><span>${i.isSkill ? 'Skill · démo' : pushedAt(i) ? ago(pushedAt(i)) : esc(hostOf(i.url))}</span><span class="lat" data-lat="${i.id}">${latText(i.id)}</span></div>
     </div>
   </div>`;
 }
@@ -313,7 +313,7 @@ const VIEWS = {
       fast: (a, b) => (status[a.id]?.ms ?? 1e9) - (status[b.id]?.ms ?? 1e9),
     };
     list = [...list].sort(sorters[S.sort] || sorters.recent);
-    return `<h1 class="page-title">Apps</h1><p class="page-sub">${all.length} sites actifs sur GitHub Pages.</p>
+    return `<h1 class="page-title">Apps</h1><p class="page-sub">${all.filter(i => !i.isSkill).length} sites actifs sur GitHub Pages${all.some(i => i.isSkill) ? ` · ${all.filter(i => i.isSkill).length} démo de skill` : ""}.</p>
       <div class="toolbar">
         <div class="seg" id="catSeg">
           <button data-cat="all" class="${S.cat === 'all' ? 'on' : ''}">Tout<small>${all.length}</small></button>
@@ -398,6 +398,49 @@ const VIEWS = {
       </div></div></section>`;
   },
 
+  claude() {
+    const list = items().filter(i => i.isSkill);
+    const triggers = list.reduce((n, k) => n + k.triggers.length, 0);
+    return `<div class="cp-head">
+        <span class="cp-badge">✳ Claude Pro</span>
+        <h1 class="page-title">Mes skills</h1>
+        <p class="page-sub">Les savoir-faire que tu as appris à Claude. Chacun a sa démo jouable et l’artifact d’origine.</p>
+      </div>
+      <section class="section"><div class="stats">
+        <div class="stat"><b>${list.length}</b><span>skill${list.length > 1 ? 's' : ''}</span></div>
+        <div class="stat"><b>${list.length}</b><span>démo${list.length > 1 ? 's' : ''}</span></div>
+        <div class="stat"><b>${list.filter(k => k.artifact).length}</b><span>artifacts</span></div>
+        <div class="stat"><b>${triggers}</b><span>phrases clés</span></div>
+      </div></section>
+      <section class="section">
+        <div class="skill-list">${list.map(k => `
+          <article class="skill" style="--c:${k.color};--c2:${k.color2}">
+            <a class="skill-demo" href="${esc(k.url)}" data-open="${k.id}" aria-label="Essayer la démo ${esc(k.name)}">
+              <img src="shots/${k.id}-wide.webp" alt="" loading="lazy" decoding="async">
+              <span class="play">${ICONS.play} Essayer en direct</span>
+            </a>
+            <div class="skill-body">
+              <span class="kind">${esc(k.kind)}</span>
+              <h3>${esc(k.name)}</h3>
+              <p>${esc(k.tagline)}</p>
+              <div class="tags">${k.techniques.slice(0, 4).map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>
+              <div class="say">Dis à Claude ${k.triggers.slice(0, 3).map(t => `<span class="tag trig">« ${esc(t)} »</span>`).join(' ')}</div>
+              <div class="row">
+                <button class="btn primary sm" data-open="${k.id}">${ICONS.play} Démo</button>
+                ${k.artifact ? `<a class="btn sm" href="${esc(k.artifact)}" target="_blank" rel="noopener">Artifact</a>` : ''}
+                <button class="btn sm" data-copy="${esc(k.id)}:0">Copier un prompt</button>
+                <button class="btn sm" data-sheet="${k.id}">Fiche</button>
+              </div>
+            </div>
+          </article>`).join('')}
+          <div class="skill-next">
+            <b>Prochain skill</b>
+            <span>Quand tu crées un skill avec Claude, demande-moi de l’ajouter ici : je mets sa démo et son artifact dans le lobby.</span>
+          </div>
+        </div>
+      </section>`;
+  },
+
   reglages() {
     const hidden = S.hidden.map(item).filter(Boolean);
     return `<h1 class="page-title">Réglages</h1><p class="page-sub">Ton lobby, à ta façon.</p>
@@ -438,7 +481,7 @@ const VIEWS = {
         <div class="set"><div class="t"><b>Sauvegarde</b><small>Favoris, notes, tâches, liens, réglages</small></div><div style="display:flex;gap:8px"><button class="btn sm" data-act="export">Exporter</button><button class="btn sm" data-act="import">Importer</button></div></div>
         <div class="set"><div class="t"><b>Données GitHub</b><small>Vider le cache et recharger</small></div><button class="btn sm" data-act="refresh-gh">Actualiser</button></div>
         <div class="set"><div class="t"><b>Réinitialiser</b><small>Efface tout le lobby sur cet appareil</small></div><button class="btn sm danger" data-act="reset">Réinitialiser</button></div>
-        <div class="set"><div class="t"><small>Lobby v${VERSION} · raccourcis : ⌘K ou / recherche · 1-5 onglets · L verrou</small></div></div>
+        <div class="set"><div class="t"><small>Lobby v${VERSION} · raccourcis : ⌘K ou / recherche · 1-6 onglets · L verrou</small></div></div>
       </div></section>`;
   },
 };
@@ -463,6 +506,18 @@ const ICONS = {
   x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>',
 };
 
+// Sections de la fiche d'un skill Claude
+function skillSections(k) {
+  const demo = n => `${k.url}?preset=${encodeURIComponent(n)}`;
+  return `
+    <h4>Ce que fait le skill</h4><ul class="hl">${k.techniques.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
+    <h4>Fonctionne pour</h4><div class="tags">${k.targets.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>
+    <h4>Il se déclenche quand tu dis</h4><div class="tags">${k.triggers.map(t => `<span class="tag trig">« ${esc(t)} »</span>`).join('')}</div>
+    ${k.presets?.length ? `<h4>Préréglages de la démo</h4><div class="links">${k.presets.map(n => `<a href="${esc(demo(n))}" data-skill-demo>${ICONS.play}${esc(n)}</a>`).join('')}</div>` : ''}
+    <h4>Prompts prêts à copier</h4>
+    <div class="prompts">${k.prompts.map((t, n) => `<button class="prompt" data-copy="${esc(k.id)}:${n}"><span>${esc(t)}</span><em>Copier</em></button>`).join('')}</div>`;
+}
+
 function openSheet(id, { push = true } = {}) {
   closeMenu();
   const i = item(id); if (!i) return;
@@ -483,7 +538,10 @@ function openSheet(id, { push = true } = {}) {
     p?.supabase && ['Supabase', 'https://supabase.com/dashboard/projects', 'db'],
     ...(p?.links || []).map(l => [l.label, l.href, 'link']),
     ...(p?.related || []).map(x => [`${x.name}${x.note ? ` (${x.note})` : ''}`, `https://github.com/${OWNER}/${x.repo}`, 'lock']),
+    i.isSkill && ['Démo plein écran', i.url, 'play'],
+    i.artifact && ['Artifact d’origine', i.artifact, 'link'],
   ].filter(Boolean);
+  const k = i.isSkill ? i : null;
   const todos = S.todos[id] || [];
 
   $('#sheet').style.setProperty('--c', i.color);
@@ -492,18 +550,18 @@ function openSheet(id, { push = true } = {}) {
     <div class="cover"><div class="bgimg" style="${iconStyle(i)}"></div><span class="grab"></span>
       <button class="btn icon close" data-close aria-label="Fermer">${ICONS.x}</button></div>
     <div class="head"><div class="pshot" style="${iconStyle(i)}"></div>
-      <div><span class="kind">${esc(p?.kind || CATEGORIES[i.cat]?.label || '')}</span><h2>${esc(i.name)}</h2></div></div>
+      <div><span class="kind">${esc(p?.kind || k?.kind || CATEGORIES[i.cat]?.label || '')}</span><h2>${esc(i.name)}</h2></div></div>
     <div class="inner">
-      <p class="lead">${esc(p?.tagline || i.desc || '')}</p>
+      <p class="lead">${esc(p?.tagline || k?.tagline || i.desc || '')}</p>
       <div class="actions">
-        <button class="btn primary" data-open="${id}">Lancer ${ICONS.link}</button>
+        <button class="btn primary" data-open="${id}">${k ? 'Essayer la démo' : 'Lancer'} ${k ? ICONS.play : ICONS.link}</button>
         ${repo ? `<button class="btn" data-repo="${id}">${ICONS.gh} Dépôt</button>` : ''}
         <button class="btn icon" data-pin="${id}" aria-label="Favori" style="${S.pins.includes(id) ? 'color:var(--warn)' : ''}">${ICONS.star}</button>
         <button class="btn icon" data-share="${id}" aria-label="Partager">${ICONS.share}</button>
       </div>
       <div class="kv">
         <div><small>Statut</small><b style="display:flex;gap:8px;align-items:center">${statusDot(id)}<span data-lat="${id}">${latText(id) || '—'}</span></b></div>
-        <div><small>Dernier envoi</small><b>${ago(pushedAt(i))}</b></div>
+        ${k ? `<div><small>Skill Claude</small><b style="font-family:var(--mono);font-size:13px">${esc(k.skill)}</b></div><div><small>Créé</small><b>${ago(k.created)}</b></div>` : `<div><small>Dernier envoi</small><b>${ago(pushedAt(i))}</b></div>`}
         <div><small>Adresse</small><b style="font-size:12.5px;word-break:break-all">${esc(hostOf(i.url))}${esc(new URL(i.url).pathname)}</b></div>
         <div><small>Ouvert</small><b>${S.opens[id] || 0} fois</b></div>
         ${r?.language ? `<div><small>Langage</small><b>${esc(r.language)}</b></div>` : ''}
@@ -511,6 +569,7 @@ function openSheet(id, { push = true } = {}) {
       </div>
       ${p ? `<h4>Points forts</h4><ul class="hl">${p.highlights.map(h => `<li>${esc(h)}</li>`).join('')}</ul>
         <h4>Stack</h4><div class="tags">${p.stack.map(s => `<span class="tag">${esc(s)}</span>`).join('')}</div>` : ''}
+      ${k ? skillSections(k) : ''}
       ${links.length ? `<h4>Raccourcis</h4><div class="links">${links.map(([l, h, ic]) => `<a href="${esc(h)}" target="_blank" rel="noopener">${ICONS[ic]}${esc(l)}</a>`).join('')}</div>` : ''}
       ${repo ? `<h4>Derniers commits</h4><div class="commits" id="commits">${'<div class="skeleton"></div>'.repeat(3)}</div>` : ''}
       <h4>Tâches ${todos.length ? `· ${todos.filter(t => t.done).length}/${todos.length}` : ''}</h4>
@@ -604,6 +663,7 @@ const ACTIONS = [
   { id: 'go-projets', name: 'Aller aux projets', sub: 'Navigation', run: () => go('projets') },
   { id: 'go-apps', name: 'Aller aux apps', sub: 'Navigation', run: () => go('apps') },
   { id: 'go-activite', name: 'Voir l’activité GitHub', sub: 'Navigation', run: () => go('activite') },
+  { id: 'go-claude', name: 'Claude Pro : mes skills', sub: 'Navigation', run: () => go('claude') },
   { id: 'go-reglages', name: 'Réglages', sub: 'Navigation', run: () => go('reglages') },
   { id: 'check', name: 'Vérifier tous les sites', sub: 'Statut en ligne et latence', run: () => checkAll(true) },
   { id: 'gh', name: 'Ouvrir mon GitHub', sub: `github.com/${OWNER}`, run: () => window.open(`https://github.com/${OWNER}`, '_blank', 'noopener') },
@@ -783,7 +843,7 @@ function render(newPage = false) {
   scrollTo({ top: isNew ? 0 : y });
   paintStatusPill();
   $$('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === current));
-  document.title = { home: 'Lobby · Zeyn', projets: 'Projets · Lobby', apps: 'Apps · Lobby', activite: 'Activité · Lobby', reglages: 'Réglages · Lobby' }[current];
+  document.title = { home: 'Lobby · Zeyn', projets: 'Projets · Lobby', apps: 'Apps · Lobby', activite: 'Activité · Lobby', claude: 'Claude Pro · Lobby', reglages: 'Réglages · Lobby' }[current];
 }
 addEventListener('hashchange', route);
 
@@ -792,10 +852,18 @@ addEventListener('hashchange', route);
    ============================================================ */
 let lpTimer;
 document.addEventListener('click', async e => {
-  const t = e.target.closest('[data-open],[data-sheet],[data-repo],[data-menu],[data-pin],[data-share],[data-hide],[data-unhide],[data-act],[data-theme],[data-cat],[data-href],[data-add-repo],[data-del-custom],[data-close],[data-k],[data-todo-del],[data-idx]');
+  const t = e.target.closest('[data-copy],[data-skill-demo],[data-open],[data-sheet],[data-repo],[data-menu],[data-pin],[data-share],[data-hide],[data-unhide],[data-act],[data-theme],[data-cat],[data-href],[data-add-repo],[data-del-custom],[data-close],[data-k],[data-todo-del],[data-idx]');
   if (!t) { if (!e.target.closest('#menu')) closeMenu(); return; }
   if (t.closest('#menu')) closeMenu();
   const d = t.dataset;
+  if (d.copy) {
+    const [sid, n] = d.copy.split(':');
+    const text = SKILLS.find(x => x.id === sid)?.prompts[+n];
+    try { await navigator.clipboard.writeText(text); toast('Prompt copié : colle-le dans Claude'); }
+    catch { toast('Copie impossible sur ce navigateur'); }
+    return;
+  }
+  if (d.skillDemo !== undefined) return; // lien normal vers la démo (même onglet)
   if (d.k !== undefined) return lock.key(d.k);
   if (d.close !== undefined) { if (t.closest('#paletteWrap')) closePalette(); else closeSheet(); return; }
   if (d.idx !== undefined) return runPalette(+d.idx);
@@ -891,7 +959,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { closeMenu(); closeSheet(); return; }
   if (typing) return;
   if (e.key === '/') { e.preventDefault(); openPalette(); }
-  else if ('12345'.includes(e.key) && e.key.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey) go(['', 'projets', 'apps', 'activite', 'reglages'][+e.key - 1]);
+  else if ('123456'.includes(e.key) && e.key.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey) go(['', 'projets', 'apps', 'claude', 'activite', 'reglages'][+e.key - 1]);
   else if (e.key.toLowerCase() === 'l' && S.pinHash) lock.show();
   else if (e.key === 'Enter' && document.activeElement?.dataset?.open) launch(document.activeElement.dataset.open);
   else if (e.key === 'Enter' && document.activeElement?.dataset?.sheet) openSheet(document.activeElement.dataset.sheet);

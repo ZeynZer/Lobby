@@ -11,7 +11,31 @@ export const CATEGORIES = {
   outils:  { label: 'Outils',  icon: '⚙' },
   perso:   { label: 'Perso',   icon: '✦' },
   labo:    { label: 'Labo',    icon: '⚗' },
+  claude:  { label: 'Claude Pro', icon: '✳' },
 };
+
+// Skills créés avec Claude : chacun a sa démo (hébergée dans labs/) et l'artifact d'origine.
+// Pour en ajouter un : une entrée ici + labs/<id>/index.html + shots/<id>.webp
+export const SKILLS = [
+  {
+    id: 'liquid-glass', name: 'Liquid Glass', skill: 'liquid-glass',
+    color: '#ffb627', color2: '#3a3fbf',
+    tagline: 'Le vrai verre liquide d’iOS 26 : la lumière est réellement déviée, pas juste floutée.',
+    kind: 'Skill · effet visuel WebGL',
+    created: '2026-11-27',
+    demo: 'labs/liquid-glass/',
+    artifact: 'https://claude.ai/artifact/GyZWyjJMd9AQPSkpAh8EEw',
+    techniques: ['Loi de Snell par canal R, V, B', 'Normales du biseau via champ de distance', 'Fusion liquide (smooth-min)', 'Réflexion de Fresnel', 'Reflet spéculaire et liseré', 'Dépoli optionnel'],
+    targets: ['Page web', 'Canvas / WebGL', 'Three.js', 'SVG', 'SwiftUI / Metal'],
+    triggers: ['effet verre', 'liquid glass', 'glassmorphism', 'comme sur iPhone', 'goutte d’eau', 'cristal'],
+    presets: ['Liquid Glass', 'Goutte d’eau', 'Cristal', 'Dépoli'],
+    prompts: [
+      'Utilise mon skill liquid-glass pour faire une barre d’onglets en verre liquide au-dessus d’une photo.',
+      'Ajoute un bouton en verre façon iOS 26 sur la page d’accueil de Critical, avec la vraie réfraction.',
+      'Fais trois gouttes d’eau qui fusionnent quand on les rapproche, sur fond d’affiche colorée.',
+    ],
+  },
+];
 
 // Gros projets : fiche complète (liens, stack, notes, tâches).
 export const PROJECTS = [
@@ -107,5 +131,6 @@ export const PUSH_SNAPSHOT = {
 export function allItems() {
   const p = PROJECTS.map(x => ({ ...x, cat: 'projets', desc: x.tagline, project: true }));
   const a = APPS.map(x => ({ ...x, url: x.url || `${PAGES}/${x.repo}/` }));
-  return [...p, ...a].map(x => ({ ...x, shot: `shots/${x.id}.webp` }));
+  const k = SKILLS.map(x => ({ ...x, cat: 'claude', desc: x.tagline, isSkill: true, url: new URL(`../${x.demo}`, import.meta.url).href }));
+  return [...p, ...a, ...k].map(x => ({ ...x, shot: `shots/${x.id}.webp` }));
 }

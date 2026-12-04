@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1020">
+<meta name="robots" content="noindex, nofollow">
+<title>Liquid Glass · démo du skill</title>
+<link rel="icon" href="../../icons/icon.svg" type="image/svg+xml">
+<style>
+/* Démo du skill « liquid-glass » (créé avec Claude), reprise de l'artifact « Liquid Glass réfractif ».
+   VOICE: instrument d'optique, précis et calme
+   IDEA: un banc d'optique — une lentille posée sur une affiche
+   LAYOUT: canvas plein cadre, panneau de réglages ancré à droite, feuille en bas sur mobile */
+:root{color-scheme:dark;--bg:#0b1020;--ink:#eef1f7;--panel:#12151cf2;--line:#2a303c;--acc:#ffb627;--font:"Inter Tight",ui-sans-serif,-apple-system,"SF Pro Display","Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.5 var(--font);overflow:hidden}
+canvas#gl{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas#gl.drag{cursor:grabbing}
+.tag{position:fixed;left:16px;top:calc(env(safe-area-inset-top,0px) + 16px);padding:10px 14px;border-radius:14px;background:#0b1020d9;max-width:min(420px,calc(100% - 32px))}
+.tag h1{margin:0;font-size:18px;line-height:1.15;font-weight:800}
+.tag p{margin:2px 0 0;font-size:13px;opacity:.8}
+.back{display:inline-flex;align-items:center;gap:6px;margin:0 0 6px;font-size:12.5px;font-weight:600;color:var(--acc);text-decoration:none}
+.back:hover{text-decoration:underline}
+.panel{position:fixed;right:16px;top:16px;bottom:16px;width:300px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.panel h2{margin:0;font-size:13px;font-weight:600;opacity:.7}
+.presets{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+button,.file{font:inherit;font-size:13px;color:var(--ink);background:#1d222c;border:1px solid var(--line);border-radius:10px;min-height:40px;padding:6px 10px;cursor:pointer;text-align:center}
+button:hover,.file:hover{border-color:#4a5263}
+button.on{background:var(--acc);color:#111;border-color:var(--acc)}
+button:focus-visible,input:focus-visible,.file:focus-within,.back:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+label.row{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:13px}
+label.row output{font-variant-numeric:tabular-nums;opacity:.75}
+label.row input{grid-column:1/-1;width:100%;accent-color:var(--acc);height:24px}
+.check{display:flex;gap:8px;align-items:center;font-size:13px;min-height:32px}
+.check input{width:18px;height:18px;accent-color:var(--acc)}
+.file input{display:none}
+.note{font-size:13px;opacity:.7;margin:0}
+.toggle{display:none}
+@media(max-width:700px){
+ .panel{top:auto;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);width:auto;max-height:46vh}
+ .panel.closed{max-height:58px;overflow:hidden}
+ .toggle{display:block}
+ .tag{left:8px;top:calc(env(safe-area-inset-top,0px) + 8px)}
+}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div class="tag">
+ <a class="back" href="../../#/claude">← Lobby · Claude Pro</a>
+ <h1>Liquid Glass, réfraction réelle</h1>
+ <p>Faites glisser les formes. Rapprochez-les pour les voir fusionner.</p>
+</div>
+<aside class="panel" id="panel">
+ <button class="toggle" id="toggle" aria-expanded="true">Réglages</button>
+ <h2>Préréglages</h2>
+ <div class="presets" id="presets"></div>
+ <h2>Optique</h2>
+ <div id="sliders"></div>
+ <label class="check"><input type="checkbox" id="anim" checked> Mouvement automatique</label>
+ <label class="check"><input type="checkbox" id="debug"> Afficher les normales</label>
+ <h2>Arrière-plan</h2>
+ <div class="presets">
+  <button id="bgScene" class="on">Affiche</button>
+  <button id="bgGrid">Grille</button>
+ </div>
+ <label class="file">Importer une image<input type="file" id="file" accept="image/*"></label>
+ <p class="note">Chaque pixel du verre calcule une normale à partir d'un champ de distance, réfracte le rayon de vue par la loi de Snell (un indice par canal R, V, B), puis lit le décor à l'endroit où le rayon touche le fond. S'y ajoutent la réflexion de Fresnel et un reflet spéculaire.</p>
+</aside>
+<script>
+{
+const cv=document.getElementById('gl');
+const gl=cv.getContext('webgl2',{antialias:false,premultipliedAlpha:false,preserveDrawingBuffer:false});
+if(!gl){document.querySelector('.tag p').textContent="WebGL2 n'est pas disponible dans ce navigateur.";}
+
+const P={ior:1.5,bezel:30,depth:40,disp:0.04,blur:1.5,tint:0.06,fuse:60,light:-45,spec:1};
+const SL=[
+ ['ior','Indice de réfraction',1,2.4,0.01,v=>v.toFixed(2)],
+ ['bezel','Largeur du biseau',2,160,1,v=>v+' px'],
+ ['depth','Épaisseur du verre',0,160,1,v=>v+' px'],
+ ['disp','Dispersion chromatique',0,0.3,0.005,v=>v.toFixed(3)],
+ ['blur','Dépoli (flou)',0,24,0.5,v=>v+' px'],
+ ['tint','Voile blanc',0,0.5,0.01,v=>Math.round(v*100)+' %'],
+ ['fuse','Fusion liquide',1,160,1,v=>v+' px'],
+ ['light','Angle de la lumière',-180,180,1,v=>v+'°'],
+ ['spec','Intensité des reflets',0,2,0.05,v=>v.toFixed(2)]
+];
+const PRE={
+ 'Liquid Glass':{ior:1.5,bezel:30,depth:40,disp:0.04,blur:1.5,tint:0.06,fuse:60,spec:1},
+ "Goutte d'eau":{ior:1.33,bezel:160,depth:6,disp:0.01,blur:0,tint:0,fuse:90,spec:1.3},
+ 'Cristal':{ior:2.1,bezel:45,depth:90,disp:0.16,blur:0,tint:0,fuse:40,spec:1.6},
+ 'Dépoli':{ior:1.5,bezel:22,depth:30,disp:0.02,blur:14,tint:0.2,fuse:60,spec:0.7}
+};
+const sl=document.getElementById('sliders');
+sl.innerHTML=SL.map(([k,l,a,b,s])=>`<label class="row">${l}<output id="o_${k}"></output><input type="range" id="s_${k}" min="${a}" max="${b}" step="${s}"></label>`).join('');
+const sync=()=>{for(const [k,,,,,f] of SL){document.getElementById('s_'+k).value=P[k];document.getElementById('o_'+k).textContent=f(+P[k]);}};
+for(const [k,,,,,f] of SL){const i=document.getElementById('s_'+k);i.addEventListener('input',()=>{P[k]=+i.value;document.getElementById('o_'+k).textContent=f(P[k]);markPreset(null);});}
+const pr=document.getElementById('presets');
+pr.innerHTML=Object.keys(PRE).map((n,i)=>`<button data-p="${i}">${n}</button>`).join('');
+const markPreset=n=>pr.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.textContent===n));
+const applyPreset=n=>{if(!PRE[n])return;Object.assign(P,PRE[n]);sync();markPreset(n);};
+pr.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;applyPreset(b.textContent);});
+sync();markPreset('Liquid Glass');
+// Le lobby peut ouvrir la démo sur un préréglage : ?preset=Cristal
+const q=new URLSearchParams(location.search).get('preset');if(q)applyPreset(q);
+document.getElementById('toggle').addEventListener('click',e=>{const p=document.getElementById('panel');p.classList.toggle('closed');e.target.setAttribute('aria-expanded',!p.classList.contains('closed'));});
+if(innerWidth<=700)document.getElementById('panel').classList.add('closed');
+
+/* ---------- shapes (CSS px) ---------- */
+const S=[
+ {x:0,y:0,w:170,h:100,r:44,ax:0,ay:0},
+ {x:0,y:0,w:70,h:70,r:70,ax:0,ay:0},
+ {x:0,y:0,w:120,h:36,r:36,ax:0,ay:0}
+];
+let W=0,H=0,dpr=1;
+function place(){
+ const m=W<700, cx=m?W/2:(W-320)/2;
+ S[0].ax=cx;S[0].ay=H*(m?0.32:0.5);
+ S[1].ax=cx+(m?-60:220);S[1].ay=H*(m?0.52:0.32);
+ S[2].ax=cx+(m?40:-60);S[2].ay=H*(m?0.62:0.78);
+ if(m){S[0].w=Math.min(150,W/2-30);}
+ for(const s of S){s.x=s.ax;s.y=s.ay;}
+}
+
+/* ---------- background painting ---------- */
+const bc=document.createElement('canvas'),bx=bc.getContext('2d');
+let mode='scene',img=null;
+function paint(){
+ bc.width=Math.round(W*dpr);bc.height=Math.round(H*dpr);
+ bx.setTransform(dpr,0,0,dpr,0,0);
+ const F=getComputedStyle(document.body).fontFamily;
+ if(mode==='image'&&img){
+  const s=Math.max(W/img.width,H/img.height),iw=img.width*s,ih=img.height*s;
+  bx.drawImage(img,(W-iw)/2,(H-ih)/2,iw,ih);
+ }else if(mode==='grid'){
+  bx.fillStyle='#f4f1ea';bx.fillRect(0,0,W,H);
+  for(let y=0;y<H;y+=32)for(let x=0;x<W;x+=32){if(((x+y)/32)%2===0){bx.fillStyle='#e6e1d6';bx.fillRect(x,y,32,32);}}
+  bx.strokeStyle='#1b2a4a';bx.lineWidth=1.5;
+  for(let x=0;x<=W;x+=32){bx.beginPath();bx.moveTo(x,0);bx.lineTo(x,H);bx.stroke();}
+  for(let y=0;y<=H;y+=32){bx.beginPath();bx.moveTo(0,y);bx.lineTo(W,y);bx.stroke();}
+  bx.fillStyle='#e4002b';bx.font='800 '+Math.min(W*0.16,180)+'px '+F;bx.textAlign='center';bx.textBaseline='middle';
+  bx.fillText('Snell',W/2,H/2);
+ }else{
+  const g=bx.createLinearGradient(0,0,W,H);
+  g.addColorStop(0,'#0f2a6b');g.addColorStop(0.45,'#3a3fbf');g.addColorStop(0.7,'#ff5e5b');g.addColorStop(1,'#ffb627');
+  bx.fillStyle=g;bx.fillRect(0,0,W,H);
+  const C=[[0.18,0.3,0.22,'#ffb627'],[0.78,0.22,0.16,'#2ec4b6'],[0.62,0.8,0.26,'#ff3d7f'],[0.3,0.85,0.12,'#ffffff']];
+  for(const [x,y,r,c] of C){bx.fillStyle=c;bx.beginPath();bx.arc(x*W,y*H,r*Math.min(W,H),0,7);bx.fill();}
+  bx.save();bx.translate(W/2,H/2);bx.rotate(-0.35);
+  for(let i=-60;i<60;i++){bx.fillStyle=i%2?'#111':'#fafafa';bx.fillRect(i*14,-40,14,80);}
+  bx.restore();
+  bx.strokeStyle='rgba(255,255,255,.28)';bx.lineWidth=1;
+  for(let x=0;x<=W;x+=40){bx.beginPath();bx.moveTo(x,0);bx.lineTo(x,H);bx.stroke();}
+  for(let y=0;y<=H;y+=40){bx.beginPath();bx.moveTo(0,y);bx.lineTo(W,y);bx.stroke();}
+  bx.fillStyle='#fff';bx.textAlign='left';bx.textBaseline='alphabetic';
+  bx.font='800 '+Math.min(W*0.13,150)+'px '+F;
+  bx.fillText('Lumière',W*0.06,H*0.22);
+  bx.font='600 15px '+F;bx.fillStyle='rgba(255,255,255,.85)';
+  const t='n₁ · sin θ₁ = n₂ · sin θ₂   —   la lumière ralentit dans le verre et change de direction.   ';
+  for(let y=H*0.9;y<H;y+=22)bx.fillText(t.repeat(6),-((y*7)%300),y);
+  bx.font='800 '+Math.min(W*0.09,110)+'px '+F;bx.fillStyle='#0b1020';
+  bx.fillText('θ₁ → θ₂',W*0.5,H*0.68);
+ }
+ upload();
+}
+const bgB={scene:document.getElementById('bgScene'),grid:document.getElementById('bgGrid')};
+const setMode=m=>{mode=m;for(const k in bgB)bgB[k].classList.toggle('on',k===m);paint();};
+bgB.scene.onclick=()=>setMode('scene');bgB.grid.onclick=()=>setMode('grid');
+document.getElementById('file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{img=im;setMode('image');};im.src=URL.createObjectURL(f);});
+
+/* ---------- WebGL ---------- */
+const VS=`#version 300 es
+in vec2 a;void main(){gl_Position=vec4(a,0.,1.);}`;
+const FS=`#version 300 es
+precision highp float;
+uniform sampler2D uBg;uniform vec2 uRes;uniform vec4 uS[3];uniform float uR[3];
+uniform float uK,uIor,uBezel,uDepth,uDisp,uBlur,uTint,uLight,uSpec,uDpr;uniform int uDebug;
+out vec4 o;
+float sdBox(vec2 p,vec2 b,float r){r=min(r,min(b.x,b.y));vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
+float smin(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
+float map(vec2 p){float d=sdBox(p-uS[0].xy,uS[0].zw,uR[0]);
+ for(int i=1;i<3;i++)d=smin(d,sdBox(p-uS[i].xy,uS[i].zw,uR[i]),uK);return d;}
+vec3 tex(vec2 p,float lod){return textureLod(uBg,vec2(p.x/uRes.x,1.-p.y/uRes.y),lod).rgb;}
+vec3 blurTex(vec2 p,float rad){
+ if(rad<.5)return tex(p,0.);
+ float lod=max(log2(rad/3.),0.);vec3 c=tex(p,lod);
+ for(int i=0;i<10;i++){float f=float(i)+.5;float a=f*2.39996;vec2 q=vec2(cos(a),sin(a))*sqrt(f/10.)*rad;c+=tex(p+q,lod);}
+ return c/11.;}
+vec2 refrOff(vec3 n,float eta,float dist){vec3 r=refract(vec3(0,0,-1),n,eta);vec2 v=r.xy/max(-r.z,.08)*dist;float m=length(v),cap=dist*3.;return m>cap?v*cap/m:v;}
+void main(){
+ vec2 p=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y);
+ float d=map(p);
+ vec3 bg=tex(p,0.);
+ float ds=map(p-vec2(0.,10.*uDpr));
+ float sh=(1.-smoothstep(-10.*uDpr,40.*uDpr,ds))*.28;
+ vec3 outC=bg*(1.-sh);
+ if(d>1.5){o=vec4(outC,1.);return;}
+ float bez=uBezel*uDpr;
+ float t=clamp(-d/bez,0.,1.),e=1.-t;
+ float root=sqrt(max(1.-e*e,1e-4));
+ float h=bez*root;
+ float slope=min(e/root,40.);
+ float eps=1.;
+ vec2 g=vec2(map(p+vec2(eps,0))-map(p-vec2(eps,0)),map(p+vec2(0,eps))-map(p-vec2(0,eps)));
+ g=g/max(length(g),1e-5);
+ vec3 n=normalize(vec3(g*slope,1.));
+ float dist=h+uDepth*uDpr;
+ float br=uBlur*uDpr;
+ vec2 oR=refrOff(n,1./(uIor-uDisp),dist),oG=refrOff(n,1./uIor,dist),oB=refrOff(n,1./(uIor+uDisp),dist);
+ vec3 col=vec3(blurTex(p+oR,br).r,blurTex(p+oG,br).g,blurTex(p+oB,br).b);
+ float l=dot(col,vec3(.299,.587,.114));
+ col=mix(vec3(l),col,1.18);
+ col=mix(col,vec3(1.),uTint);
+ float cosT=n.z;float F=.04+.96*pow(1.-cosT,5.);
+ vec3 env=tex(p-n.xy*bez*2.,6.)*1.1+.12;
+ col=mix(col,env,clamp(F,0.,1.)*.7);
+ float a=radians(uLight);vec2 L2=vec2(cos(a),sin(a));
+ vec3 L=normalize(vec3(L2,.9)),Hh=normalize(L+vec3(0,0,1));
+ float spec=pow(max(dot(n,Hh),0.),80.)*1.2;
+ float edge=exp(d/(1.2*uDpr));
+ float face=dot(g,L2);
+ float rim=edge*(.35+.65*pow(abs(face),1.5))*(face>0.?1.:.6);
+ col+=(spec+rim*.9)*uSpec;
+ col*=1.-.08*e*e;
+ if(uDebug==1)col=n*.5+.5;
+ float al=clamp(.5-d/uDpr,0.,1.);
+ o=vec4(mix(outC,col,al),1.);
+}`;
+let prog,tx,U={};
+function sh(t,s){const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(x);return x;}
+if(gl){
+ prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(prog);gl.useProgram(prog);
+ const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+ const al=gl.getAttribLocation(prog,'a');gl.enableVertexAttribArray(al);gl.vertexAttribPointer(al,2,gl.FLOAT,false,0,0);
+ for(const n of ['uBg','uRes','uS','uR','uK','uIor','uBezel','uDepth','uDisp','uBlur','uTint','uLight','uSpec','uDpr','uDebug'])U[n]=gl.getUniformLocation(prog,n);
+ tx=gl.createTexture();
+}
+function upload(){
+ if(!gl)return;
+ gl.bindTexture(gl.TEXTURE_2D,tx);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,bc);
+ gl.generateMipmap(gl.TEXTURE_2D);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+}
+function resize(){
+ dpr=Math.min(window.devicePixelRatio||1,2);W=innerWidth;H=innerHeight;
+ cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
+ place();paint();
+}
+const ro=new ResizeObserver(resize);ro.observe(document.body);
+
+/* ---------- dragging ---------- */
+let drag=null,dx=0,dy=0;
+const sdb=(px,py,s)=>{const r=Math.min(s.r,s.w,s.h),qx=Math.abs(px-s.x)-s.w+r,qy=Math.abs(py-s.y)-s.h+r;return Math.hypot(Math.max(qx,0),Math.max(qy,0))+Math.min(Math.max(qx,qy),0)-r;};
+cv.addEventListener('pointerdown',e=>{let best=null,bd=0;for(const s of S){const d=sdb(e.clientX,e.clientY,s);if(d<bd){bd=d;best=s;}}
+ if(best){drag=best;dx=e.clientX-best.x;dy=e.clientY-best.y;cv.setPointerCapture(e.pointerId);cv.classList.add('drag');}});
+cv.addEventListener('pointermove',e=>{if(!drag)return;drag.x=drag.ax=e.clientX-dx;drag.y=drag.ay=e.clientY-dy;});
+const up=()=>{drag=null;cv.classList.remove('drag');};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+const anim=document.getElementById('anim'),dbg=document.getElementById('debug');
+if(matchMedia('(prefers-reduced-motion: reduce)').matches)anim.checked=false;
+
+/* ---------- render (en pause quand l'onglet est caché) ---------- */
+let raf=0;
+function frame(ts){
+ raf=requestAnimationFrame(frame);
+ if(!gl||!W)return;
+ const t=ts/1000;
+ S.forEach((s,i)=>{if(s!==drag&&anim.checked){s.x=s.ax+Math.sin(t*0.5+i*2.1)*(i?60:24);s.y=s.ay+Math.cos(t*0.4+i*1.3)*(i?40:16);}else if(s!==drag){s.x=s.ax;s.y=s.ay;}});
+ gl.viewport(0,0,cv.width,cv.height);
+ gl.uniform1i(U.uBg,0);gl.uniform2f(U.uRes,cv.width,cv.height);
+ const a=[],r=[];for(const s of S){a.push(s.x*dpr,s.y*dpr,s.w*dpr,s.h*dpr);r.push(s.r*dpr);}
+ gl.uniform4fv(U.uS,a);gl.uniform1fv(U.uR,r);
+ gl.uniform1f(U.uK,P.fuse*dpr);gl.uniform1f(U.uIor,P.ior);gl.uniform1f(U.uBezel,P.bezel);gl.uniform1f(U.uDepth,P.depth);
+ gl.uniform1f(U.uDisp,P.disp);gl.uniform1f(U.uBlur,P.blur);gl.uniform1f(U.uTint,P.tint);gl.uniform1f(U.uLight,P.light);
+ gl.uniform1f(U.uSpec,P.spec);gl.uniform1f(U.uDpr,dpr);gl.uniform1i(U.uDebug,dbg.checked?1:0);
+ gl.drawArrays(gl.TRIANGLES,0,3);
+}
+raf=requestAnimationFrame(frame);
+document.addEventListener('visibilitychange',()=>{cancelAnimationFrame(raf);if(!document.hidden)raf=requestAnimationFrame(frame);});
+}
+</script>
+</body>
+</html>
