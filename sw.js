@@ -1,10 +1,11 @@
 // Lobby · service worker
 // Augmente VERSION à chaque modification pour que l'app se mette à jour.
-const VERSION = 'lobby-1.0.4';
+const VERSION = 'lobby-1.0.5';
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './css/app.css', './js/app.js', './js/data.js',
   './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
-  './labs/liquid-glass/', './shots/liquid-glass.webp', './shots/liquid-glass-wide.webp',
+  './labs/liquid-glass/', './labs/humanizer-fr/', './shots/humanizer-fr.webp', './shots/humanizer-fr-wide.webp',
+  './shots/liquid-glass.webp', './shots/liquid-glass-wide.webp',
   './shots/abysse.webp', './shots/arise.webp', './shots/asma.webp', './shots/blourr.webp', './shots/calibre.webp',
   './shots/critical.webp', './shots/dodge.webp', './shots/emberfall.webp', './shots/family.webp', './shots/flashcards.webp',
   './shots/freelance.webp', './shots/gesture.webp', './shots/login.webp', './shots/maths.webp', './shots/mchouch.webp',

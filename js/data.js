@@ -35,6 +35,23 @@ export const SKILLS = [
       'Fais trois gouttes d’eau qui fusionnent quand on les rapproche, sur fond d’affiche colorée.',
     ],
   },
+  {
+    id: 'humanizer-fr', name: 'Humanizer FR', skill: 'humanizer-fr',
+    color: '#5eead4', color2: '#f9a8d4',
+    tagline: 'Enlève les tics d’IA d’un texte en français, pour qu’il sonne écrit par toi.',
+    kind: 'Skill · écriture',
+    created: '2026-12-04',
+    demo: 'labs/humanizer-fr/',
+    techniques: ['Guide Wikipédia « Signs of AI writing » adapté au français', 'Retire l’importance gonflée et le vocabulaire d’IA', 'Coupe les analyses creuses en « -ant »', 'Phrases de longueurs variées, fini les puces et le gras', 'Garde les faits et le tu / vous, n’invente rien', 'Verdict « ça fait IA ? » sur demande'],
+    targets: ['Exposés et oraux', 'Mails', 'Posts LinkedIn', 'Lettres de motivation', 'Articles et descriptions'],
+    triggers: ['humanise ce texte', 'rends-le plus naturel', 'ça fait trop IA', 'moins ChatGPT', 'est-ce que ça fait IA ?'],
+    presets: ['Exposé de 3e', 'Post LinkedIn', 'Mail client'],
+    prompts: [
+      'Humanise ce texte pour mon exposé, il faut que ça sonne comme moi : [colle le texte]',
+      'Rends ce mail de relance plus naturel, je vouvoie la cliente : [colle le mail]',
+      'Est-ce que ce texte fait IA ? Dis-moi quels passages le trahissent : [colle le texte]',
+    ],
+  },
 ];
 
 // Gros projets : fiche complète (liens, stack, notes, tâches).

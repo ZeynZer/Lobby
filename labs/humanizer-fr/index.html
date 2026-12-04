@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d0f14">
+<meta name="robots" content="noindex, nofollow">
+<title>Humanizer FR · démo du skill</title>
+<link rel="icon" href="../../icons/icon.svg" type="image/svg+xml">
+<style>
+/* Démo du skill « humanizer-fr » (créé avec Claude) : avant / après, et un détecteur de tics d'IA.
+   Le détecteur tourne dans le navigateur ; la réécriture, elle, se fait dans Claude avec le skill. */
+:root{color-scheme:dark;--bg:#0d0f14;--ink:#eceef3;--mute:#9aa1b2;--panel:#151821;--line:#262b37;--acc:#5eead4;--acc2:#f9a8d4;--font:"Inter Tight",ui-sans-serif,-apple-system,"SF Pro Text","Segoe UI",system-ui,sans-serif;--serif:"Iowan Old Style","Charter","Georgia",serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--font)}
+body{padding:calc(env(safe-area-inset-top,0px) + 18px) 16px calc(env(safe-area-inset-bottom,0px) + 40px)}
+.wrap{max-width:980px;margin:0 auto}
+.back{display:inline-flex;gap:6px;font-size:12.5px;font-weight:600;color:var(--acc);text-decoration:none}
+.back:hover{text-decoration:underline}
+h1{font-size:clamp(26px,5vw,40px);line-height:1.1;margin:10px 0 6px;letter-spacing:-.02em}
+h1 em{font-style:normal;background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:var(--mute);margin:0 0 20px;max-width:640px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+button{font:inherit;font-size:13.5px;color:var(--ink);background:#1c202b;border:1px solid var(--line);border-radius:999px;min-height:38px;padding:6px 14px;cursor:pointer}
+button:hover{border-color:#3a4152}
+button.on{background:var(--ink);color:#111;border-color:var(--ink)}
+button:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.seg{display:inline-flex;background:#1c202b;border:1px solid var(--line);border-radius:999px;padding:3px;margin-left:auto}
+.seg button{border:0;background:none;min-height:32px}
+.seg button.on{background:var(--acc);color:#05201b}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:22px clamp(16px,3vw,28px)}
+.meta{display:flex;flex-wrap:wrap;gap:16px;font-size:12.5px;color:var(--mute);margin-bottom:12px}
+.meta b{color:var(--ink);font-size:15px;margin-right:4px}
+.text{font-family:var(--serif);font-size:17px;line-height:1.65;white-space:pre-wrap;word-wrap:break-word;transition:opacity .25s}
+.text.fade{opacity:0}
+mark{background:none;color:inherit;border-bottom:2px solid var(--c);background:color-mix(in srgb,var(--c) 16%,transparent);border-radius:3px;padding:0 1px;cursor:help}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+.legend span{font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid color-mix(in srgb,var(--c) 50%,transparent);color:var(--c)}
+.changes{margin:18px 0 0;padding:16px 0 0;border-top:1px solid var(--line)}
+.changes h3,.tool h3{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);margin:0 0 8px}
+.changes ul{margin:0;padding-left:18px}
+.changes li{margin:4px 0}
+.tool{margin-top:28px}
+textarea{width:100%;min-height:150px;font:15px/1.5 var(--font);color:var(--ink);background:#0f1218;border:1px solid var(--line);border-radius:14px;padding:12px;resize:vertical}
+.verdict{display:flex;align-items:center;gap:12px;margin:12px 0}
+.gauge{flex:1;height:8px;background:#232836;border-radius:9px;overflow:hidden}
+.gauge i{display:block;height:100%;width:0;background:linear-gradient(90deg,#5eead4,#facc15,#f87171);transition:width .4s cubic-bezier(.32,.72,0,1)}
+.verdict b{min-width:120px;text-align:right}
+.out{margin-top:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.note{font-size:12.5px;color:var(--mute);margin-top:10px}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 20px);transform:translate(-50%,20px);opacity:0;background:var(--ink);color:#111;padding:10px 16px;border-radius:999px;font-size:13.5px;transition:.3s;pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media (max-width:620px){.seg{margin-left:0}.text{font-size:16px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../../#/claude">← Lobby · Claude Pro</a>
+  <h1>Humanizer <em>FR</em></h1>
+  <p class="lead">Le skill qui enlève les tics d'IA d'un texte en français, d'après le guide de Wikipédia « Signs of AI writing ». Passe d'« Avant » à « Après » pour voir ce qu'il change.</p>
+
+  <div class="bar">
+    <div class="chips" id="chips" role="tablist" aria-label="Exemples"></div>
+    <div class="seg" role="group" aria-label="Version">
+      <button id="bBefore" class="on">Avant</button><button id="bAfter">Après</button>
+    </div>
+  </div>
+
+  <article class="card">
+    <div class="meta" id="meta"></div>
+    <div class="text" id="text"></div>
+    <div class="legend" id="legend"></div>
+    <div class="changes" id="changes" hidden><h3>Ce que le skill a changé</h3><ul id="changeList"></ul></div>
+  </article>
+
+  <section class="tool card" aria-labelledby="tTitle">
+    <h3 id="tTitle">Teste ton texte</h3>
+    <textarea id="input" placeholder="Colle un texte ici : le détecteur surligne les tics d'IA qu'il connaît."></textarea>
+    <div class="verdict"><div class="gauge"><i id="gauge"></i></div><b id="verdict">—</b></div>
+    <div class="text out" id="out"></div>
+    <div class="row">
+      <button id="copy">Copier le prompt pour Claude</button>
+      <button id="clear">Effacer</button>
+    </div>
+    <p class="note">Le détecteur ne cherche que des formules connues : c'est un indice, pas une preuve. La vraie réécriture se fait dans Claude avec le skill humanizer-fr.</p>
+  </section>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const CATS = {
+  gonfle: ['Importance gonflée', '#fb923c'],
+  vocab:  ['Vocabulaire IA', '#facc15'],
+  vide:   ['Formule vide', '#f87171'],
+  ant:    ['Analyse en « -ant »', '#c084fc'],
+  para:   ['Parallélisme / règle de trois', '#60a5fa'],
+  chat:   ['Formule de chatbot', '#f472b6'],
+  promo:  ['Jargon promo', '#34d399'],
+  forme:  ['Mise en forme', '#94a3b8'],
+  conclu: ['Conclusion toute faite', '#fda4af'],
+};
+// Formules repérées (insensible à la casse). L'ordre compte : les plus longues d'abord.
+const RULES = [
+  ['gonfle', /joue(?:nt)? un r[ôo]le (?:crucial|cl[ée]|essentiel|majeur|d[ée]terminant|central)|jouant un r[ôo]le \w+/gi],
+  ['gonfle', /figure (?:embl[ée]matique|incontournable)|symbole intemporel|marqu(?:e|ant|é) un tournant|moment charni[èe]re|t[ée]moign(?:e|ant|ent) d[eu]|laiss(?:e|é) une empreinte ind[ée]l[ée]bile|profond[ée]ment ancr[ée]e?|h[ée]ritage durable|dans un (?:monde|paysage) en constante [ée]volution|[àa] l['’][èe]re du num[ée]rique|s['’]inscri(?:t|vant) dans|continue de r[ée]sonner|source d['’]inspiration/gi],
+  ['vide', /il (?:est|convient) (?:important|essentiel|crucial|int[ée]ressant)? ?de (?:souligner|noter|rappeler|pr[ée]ciser)|force est de constater|il va sans dire|nul doute que|il faut savoir que/gi],
+  ['ant', /,\s(?:soulignant|illustrant|refl[ée]tant|symbolisant|contribuant|favorisant|renfor[çc]ant|mettant en lumi[èe]re|t[ée]moignant|offrant ainsi)\b/gi],
+  ['para', /(?:est |c['’]est )?bien plus qu['’]une? (?:simple )?\w+|plus qu['’]une? simple \w+|non seulement[^.]{0,60}mais aussi|ce n['’]est pas (?:seulement|juste|qu['’])|ne se limite pas [àa]|n['’]est plus une option/gi],
+  ['chat', /j['’]esp[èe]re que (?:ce message|ce mail|cela|ceci)[^.!]*[.!]?|n['’]h[ée]sitez (?:surtout |pas )?(?:pas )?[àa]|je reste (?:bien entendu )?[àa] votre (?:enti[èe]re )?disposition|dans l['’]attente de votre retour|bien s[ûu]r ?!|excellente question|voici (?:une|un|le|la) version/gi],
+  ['promo', /transformation digitale|vitrine digitale|booster (?:votre|sa|ta) \w+|cl[ée] en main|success story|passer au niveau sup[ée]rieur|[àa] la hauteur de (?:ses|son|vos|votre) \w+|charme unique|avec passion et expertise|ne cherchez plus|sur-mesure|nich[ée]e? au c[œo]eur/gi],
+  ['vocab', /\b(?:v[ée]ritable(?:ment)?|incontournables?|crucial(?:e|es|aux)?|inestimables?|essentiel(?:le)?s?|p[ée]pites?|enrichissante?|r[ée]silience|dynamique|r[ée]volutionn[ée]|activement|sans rel[âa]che|demeure|par ailleurs|en outre|de plus,|notamment|a su s['’]imposer|s['’]impose comme|se positionne comme|se veut|optimisation|fermement)\b/gi],
+  ['conclu', /en conclusion|en somme|pour r[ée]sumer|au final|en d[ée]finitive|malgr[ée] ces d[ée]fis|ensemble, faisons/gi],
+  ['forme', /\*\*[^*]+\*\*|[✅🚀💡👇👉✨🔥📈🎯]|#[A-Za-zÀ-ÿ]+|\s—\s/gu],
+];
+
+function scan(text) {
+  const hits = [];
+  for (const [cat, re] of RULES) {
+    re.lastIndex = 0; let m;
+    while ((m = re.exec(text))) {
+      if (!m[0].trim()) { re.lastIndex++; continue; }
+      hits.push({ s: m.index, e: m.index + m[0].length, cat });
+    }
+  }
+  hits.sort((a, b) => a.s - b.s || b.e - a.e);
+  const out = []; let end = -1;
+  for (const h of hits) if (h.s >= end) { out.push(h); end = h.e; }
+  return out;
+}
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function highlight(text, hits) {
+  let html = '', i = 0;
+  for (const h of hits) {
+    const [label, color] = CATS[h.cat];
+    html += esc(text.slice(i, h.s)) + `<mark style="--c:${color}" title="${label}">${esc(text.slice(h.s, h.e))}</mark>`;
+    i = h.e;
+  }
+  return html + esc(text.slice(i));
+}
+const words = t => (t.match(/[\p{L}\p{N}'’-]+/gu) || []).length;
+
+const EX = [
+  { id: 'Exposé de 3e', before: `Joséphine Baker : une figure emblématique au carrefour de l'art et de l'engagement
+
+Joséphine Baker est bien plus qu'une simple artiste : elle incarne véritablement un symbole intemporel de courage, de liberté et de résilience. Née en 1906 à Saint-Louis, aux États-Unis, elle a su s'imposer comme une figure incontournable de la scène parisienne des années 1920.
+
+Il est important de souligner que son parcours ne se limite pas à la scène. En effet, durant la Seconde Guerre mondiale, elle s'est engagée dans la Résistance, jouant un rôle crucial dans la transmission d'informations. Par ailleurs, elle a milité activement contre le racisme, notamment aux côtés de Martin Luther King lors de la Marche sur Washington en 1963.
+
+**Un héritage durable**
+- **Artistique** : elle a révolutionné le music-hall.
+- **Politique** : elle a lutté sans relâche pour l'égalité.
+- **Familial** : elle a adopté douze enfants, sa « tribu arc-en-ciel ».
+
+En conclusion, Joséphine Baker demeure une source d'inspiration inestimable. Son entrée au Panthéon en 2021 témoigne de l'importance de son héritage, qui continue de résonner dans le cœur de nombreuses générations.`,
+    after: `Joséphine Baker
+
+Joséphine Baker est née en 1906 à Saint-Louis, aux États-Unis. Dans les années 1920, elle part à Paris et devient une des plus grandes stars du music-hall. Tout le monde venait la voir danser.
+
+Mais ce qui m'a le plus marqué chez elle, c'est ce qu'elle a fait en dehors de la scène. Pendant la Seconde Guerre mondiale, elle est entrée dans la Résistance : elle faisait passer des informations pour aider la France libre. Elle s'est aussi battue toute sa vie contre le racisme. En 1963, elle était à la Marche sur Washington, avec Martin Luther King.
+
+Elle a aussi adopté douze enfants venus de pays différents. Elle les appelait sa « tribu arc-en-ciel », parce qu'elle voulait montrer qu'on pouvait vivre ensemble peu importe sa couleur de peau.
+
+En 2021, elle est entrée au Panthéon. Je trouve que c'est mérité : en plus d'être une star, elle a pris de vrais risques pour ce qu'elle pensait être juste.`,
+    changes: ['Fini « figure emblématique », « il est important de souligner », « jouant un rôle crucial », « en conclusion », « continue de résonner ».', 'La liste à puces en gras est redevenue des phrases : à l\'oral, on ne lit pas des puces.', 'Phrases plus courtes, faciles à dire à voix haute.', 'Un avis personnel (« ce qui m\'a le plus marqué ») : c\'est ce qui fait sonner un oral comme un élève.', 'Tous les faits sont gardés : 1906, Saint-Louis, Résistance, Washington 1963, douze enfants, Panthéon 2021.'] },
+  { id: 'Post LinkedIn', before: `🚀 Dans un monde en constante évolution, la présence en ligne n'est plus une option : c'est une nécessité !
+
+Vous êtes commerçant à Béziers ? Vous souhaitez booster votre visibilité et attirer de nouveaux clients ? Ne cherchez plus ! 💡
+
+Chez ZeynFreelance, nous croyons fermement que chaque commerce mérite un site web à la hauteur de ses ambitions. Notre approche se veut à la fois moderne, intuitive et sur-mesure — car votre réussite est notre priorité.
+
+✅ Design épuré et professionnel
+✅ Optimisation SEO pour être trouvé facilement
+✅ Accompagnement personnalisé de A à Z
+
+Que vous soyez boulanger, coiffeur ou fleuriste, nous vous accompagnons dans votre transformation digitale avec passion et expertise. Ensemble, faisons de votre projet une véritable success story !
+
+N'hésitez pas à me contacter pour en discuter. 👇
+
+#WebDesign #Béziers #TransformationDigitale #Entrepreneuriat`,
+    after: `À Béziers, beaucoup de commerçants n'ont toujours pas de site. Pourtant, leurs clients les cherchent sur Google avant de passer la porte. Et s'ils ne trouvent rien, ils vont souvent chez celui qui a un site.
+
+Je suis Zeyn, je crée des sites pour les commerces d'ici : boulangers, coiffeurs, fleuristes… Des sites simples et propres, pensés pour ressortir quand quelqu'un tape « fleuriste Béziers ». Je m'occupe de tout, du premier rendez-vous à la mise en ligne, et je reste joignable après.
+
+Vous avez un commerce et vous y pensez depuis un moment ? Écrivez-moi en message privé, on en parle.
+
+#Béziers #SiteWeb`,
+    changes: ['Supprimé « Dans un monde en constante évolution… n\'est plus une option », le tic le plus reconnaissable.', 'Un « je » de freelance du début à la fin, plus de « nous » d\'agence.', 'Les ✅ sont devenus une phrase, les emojis sont partis, 2 hashtags au lieu de 4.', '« Booster votre visibilité », « transformation digitale », « success story » remplacés par ce que tu fais vraiment.', 'La règle de trois « moderne, intuitive et sur-mesure » a disparu.'] },
+  { id: 'Mail client', before: `Objet : Suivi de notre échange concernant votre projet de site web
+
+Chère Madame Martin,
+
+J'espère que ce message vous trouve en pleine forme !
+
+Je me permets de revenir vers vous suite à notre échange enrichissant de la semaine dernière concernant la création de votre site internet. Votre boutique, véritable pépite du centre-ville, mérite sans aucun doute une vitrine digitale à la hauteur de son charme unique.
+
+Comme évoqué, je vous propose une solution clé en main comprenant :
+- Un site vitrine élégant et responsive
+- Un module de commande en ligne pour vos bouquets
+- Une optimisation pour le référencement local
+
+N'hésitez surtout pas à me faire part de vos questions ou remarques. Je reste bien entendu à votre entière disposition pour en discuter plus en détail, que ce soit par téléphone ou lors d'un rendez-vous.
+
+Dans l'attente de votre retour, je vous souhaite une excellente journée !
+
+Bien cordialement,
+Zeyn`,
+    after: `Objet : Votre site internet, suite à notre rendez-vous
+
+Bonjour Madame Martin,
+
+Merci encore pour le temps que vous m'avez accordé la semaine dernière.
+
+Comme promis, je reviens vers vous avec ma proposition : un site vitrine qui s'affiche bien sur téléphone, avec la possibilité pour vos clients de commander leurs bouquets en ligne. Je m'occupe aussi du référencement local, pour que vous apparaissiez quand quelqu'un cherche un fleuriste dans le quartier.
+
+Si vous le souhaitez, je peux vous montrer une maquette, à la boutique ou par téléphone, par exemple jeudi ou vendredi en fin de matinée. Dites-moi ce qui vous arrange.
+
+Bonne journée,
+Zeyn`,
+    changes: ['Supprimé « J\'espère que ce message vous trouve en pleine forme » : un calque de l\'anglais qu\'aucun Français n\'écrit spontanément.', 'Plus de « véritable pépite », de « vitrine digitale » ni de « solution clé en main ».', 'La liste devient deux phrases : plus personnel pour une commerçante.', '« Je reste à votre entière disposition » remplacé par une proposition concrète, qui donne une vraie raison de répondre.', 'Vouvoiement gardé, mail deux fois plus court.'] },
+];
+
+const $ = s => document.querySelector(s);
+const params = new URLSearchParams(location.search);
+let cur = Math.max(0, EX.findIndex(e => e.id === params.get('preset')));
+let after = params.get('v') === 'apres';
+
+function draw(animate = true) {
+  const ex = EX[cur], t = after ? ex.after : ex.before, hits = scan(t);
+  $('#chips').innerHTML = EX.map((e, n) => `<button role="tab" aria-selected="${n === cur}" class="${n === cur ? 'on' : ''}" data-n="${n}">${e.id}</button>`).join('');
+  $('#bBefore').classList.toggle('on', !after); $('#bAfter').classList.toggle('on', after);
+  const wb = words(ex.before), wa = words(ex.after), tb = scan(ex.before).length;
+  $('#meta').innerHTML = after
+    ? `<span><b>${hits.length}</b>tic${hits.length > 1 ? 's' : ''} restant${hits.length > 1 ? 's' : ''}</span><span><b>${wa}</b>mots (au lieu de ${wb})</span><span><b>−${Math.round((1 - wa / wb) * 100)} %</b>plus court</span>`
+    : `<span><b>${hits.length}</b>tics d'IA repérés</span><span><b>${wb}</b>mots</span>`;
+  const set = () => {
+    $('#text').innerHTML = highlight(t, hits);
+    const cats = [...new Set(hits.map(h => h.cat))];
+    $('#legend').innerHTML = cats.map(c => `<span style="--c:${CATS[c][1]}">${CATS[c][0]}</span>`).join('');
+    $('#changes').hidden = !after;
+    $('#changeList').innerHTML = ex.changes.map(c => `<li>${esc(c)}</li>`).join('');
+    $('#text').classList.remove('fade');
+  };
+  if (animate) { $('#text').classList.add('fade'); setTimeout(set, 180); } else set();
+}
+$('#chips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; cur = +b.dataset.n; draw(); });
+$('#bBefore').onclick = () => { if (after) { after = false; draw(); } };
+$('#bAfter').onclick = () => { if (!after) { after = true; draw(); } };
+addEventListener('keydown', e => { if (e.target.tagName === 'TEXTAREA') return; if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { after = e.key === 'ArrowRight'; draw(); } });
+
+function analyse() {
+  const t = $('#input').value, hits = scan(t), w = words(t);
+  if (!t.trim()) { $('#out').innerHTML = ''; $('#gauge').style.width = '0'; $('#verdict').textContent = '—'; return; }
+  const per100 = hits.length / Math.max(w, 1) * 100;
+  const level = per100 >= 4 ? 'Fort' : per100 >= 1.5 ? 'Moyen' : hits.length ? 'Faible' : 'Rien repéré';
+  $('#gauge').style.width = Math.min(100, per100 * 14) + '%';
+  $('#verdict').textContent = `${level} · ${hits.length} tic${hits.length > 1 ? 's' : ''}`;
+  $('#out').innerHTML = highlight(t, hits);
+}
+$('#input').addEventListener('input', analyse);
+$('#clear').onclick = () => { $('#input').value = ''; analyse(); };
+$('#copy').onclick = async () => {
+  const t = $('#input').value.trim() || EX[cur].before;
+  try { await navigator.clipboard.writeText(`Utilise mon skill humanizer-fr pour rendre ce texte plus humain :\n\n${t}`); toast('Prompt copié : colle-le dans Claude'); }
+  catch { toast('Copie impossible sur ce navigateur'); }
+};
+let tt; function toast(m) { const el = $('#toast'); el.textContent = m; el.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('show'), 2200); }
+draw(false);
+</script>
+</body>
+</html>
