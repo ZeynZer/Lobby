@@ -1,6 +1,6 @@
 import { OWNER, PAGES, CATEGORIES, PROJECTS, SKILLS, KNOWN_NO_PAGES, PUSH_SNAPSHOT, allItems } from './data.js';
 
-const VERSION = '1.0.3';
+const VERSION = '1.0.4';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1032,17 +1032,18 @@ addEventListener('online', () => { toast('De retour en ligne'); checkAll(true); 
 addEventListener('offline', () => toast('Hors connexion · le lobby reste disponible'));
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-  navigator.serviceWorker?.register('sw.js').then(reg => {
-    reg.addEventListener('updatefound', () => {
-      const nw = reg.installing;
-      nw?.addEventListener('statechange', () => {
-        if (nw.state === 'installed' && navigator.serviceWorker.controller)
-          toast('Nouvelle version du lobby', 'Mettre à jour', () => nw.postMessage('skip'));
-      });
-    });
+  // Mises à jour automatiques : sw.js n'est jamais pris dans le cache HTTP, et on revérifie à chaque retour
+  // dans l'app (sur iPhone, une PWA installée ne le fait presque jamais d'elle-même).
+  navigator.serviceWorker?.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
   }).catch(() => {});
+  // La nouvelle version prend la main toute seule : on recharge une fois pour utiliser son code
+  const hadController = !!navigator.serviceWorker?.controller;
   let reloaded = false;
-  navigator.serviceWorker?.addEventListener('controllerchange', () => { if (!reloaded) { reloaded = true; location.reload(); } });
+  navigator.serviceWorker?.addEventListener('controllerchange', () => {
+    if (reloaded || !hadController) return; // premier lancement : rien à recharger
+    reloaded = true; location.reload();
+  });
 }
 
 /* ============================================================
