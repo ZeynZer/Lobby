@@ -1,5 +1,5 @@
 {
-  "name": "Lobby · Zeyn",
+  "name": "Zeynzer Lobby",
   "short_name": "Lobby",
   "description": "Le lobby personnel de Zeyn : projets et applications en un seul endroit.",
   "id": "./",
@@ -8,8 +8,8 @@
   "display": "standalone",
   "display_override": ["window-controls-overlay", "standalone"],
   "orientation": "any",
-  "background_color": "#06060d",
-  "theme_color": "#06060d",
+  "background_color": "#080910",
+  "theme_color": "#080910",
   "lang": "fr",
   "dir": "ltr",
   "categories": ["productivity", "utilities"],

@@ -1,6 +1,7 @@
 import { OWNER, PAGES, CATEGORIES, PROJECTS, SKILLS, KNOWN_NO_PAGES, PUSH_SNAPSHOT, allItems } from './data.js';
 
-const VERSION = '1.0.5';
+const VERSION = '1.1.0';
+const searchShortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -30,7 +31,7 @@ function applyTheme() {
   const [a, b] = THEMES[S.theme] || THEMES.nebula;
   document.documentElement.style.setProperty('--a1', a);
   document.documentElement.style.setProperty('--a2', b);
-  bg.setColors(a, b);
+
 }
 
 /* ============================================================
@@ -165,6 +166,7 @@ async function loadGitHub(force = false) {
   const events = pages.filter(Array.isArray).flat();
   if (events.length) gh.events = events;
   if (['home', 'activite'].includes(current)) render();
+  if (!$('#paletteWrap').hidden) paintPalette();
 }
 
 /* ============================================================
@@ -255,21 +257,36 @@ const VIEWS = {
     const latest = [...list].filter(pushedAt).sort((a, b) => new Date(pushedAt(b)) - new Date(pushedAt(a))).slice(0, 5);
     const totalOpens = Object.values(S.opens).reduce((a, b) => a + b, 0);
     const openTasks = PROJECTS.reduce((n, p) => n + (S.todos[p.id] || []).filter(t => !t.done).length, 0);
+    const featured = PROJECTS.filter(p => !S.hidden.includes(p.id));
     return `
-      <section class="section"><div class="stats">
-        <div class="stat"><b id="statOnline">—</b><span>en ligne</span></div>
-        <div class="stat"><b>${PROJECTS.length}</b><span>projets</span></div>
-        <div class="stat"><b>${openTasks}</b><span>tâches</span></div>
-        <div class="stat"><b>${totalOpens}</b><span>lancés</span></div>
+      <section class="lobby-hero" aria-labelledby="lobbyTitle">
+        <div class="lobby-intro">
+          <h1 id="lobbyTitle">Zeynzer <span>Lobby</span></h1>
+          <p>Ton espace pour lancer tes apps, retrouver tes dépôts et suivre tes projets.</p>
+          <div class="lobby-actions">
+            <a class="btn primary" href="#/apps">Explorer les apps ${ICONS.link}</a>
+            <a class="btn" href="#/activite">${ICONS.gh} Activité GitHub</a>
+          </div>
+        </div>
+      </section>
+      <section class="section overview" aria-label="Vue d’ensemble"><div class="stats">
+        <div class="stat"><span>${ICONS.grid} Disponibilité</span><b id="statOnline">—</b></div>
+        <a class="stat" href="#/projets"><span>${ICONS.layers} Projets</span><b>${PROJECTS.length}</b></a>
+        <a class="stat" href="#/projets"><span>${ICONS.tasks} Tâches ouvertes</span><b>${openTasks}</b></a>
+        <a class="stat" href="#/apps"><span>${ICONS.play} Ouvertures</span><b>${totalOpens}</b></a>
       </div></section>
       <section class="section">
-        <div class="sec-head"><h2>Projets phares</h2><a href="#/projets">Tout voir</a></div>
-        <div class="hero-rail">${PROJECTS.filter(p => !S.hidden.includes(p.id)).map(hero).join('')}</div>
-      </section>
-      <section class="section">
-        <div class="sec-head"><h2>Favoris</h2><a href="#/apps">Apps</a></div>
+        <div class="sec-head"><h2>Favoris</h2><a href="#/apps">Toutes les apps ${ICONS.link}</a></div>
         ${pins.length ? `<div class="chips-row">${pins.map(i => chip(i, CATEGORIES[i.cat]?.label || '')).join('')}</div>` : '<div class="empty">Épingle tes apps préférées avec le menu ⋯ d’une tuile.</div>'}
       </section>
+      ${featured.length ? `<section class="section">
+        <div class="sec-head"><h2>Projets phares</h2><div class="rail-controls">
+          <button data-rail-step="-1" aria-controls="featuredProjects" aria-label="Projets précédents">${ICONS.left}</button>
+          <button data-rail-step="1" aria-controls="featuredProjects" aria-label="Projets suivants">${ICONS.right}</button>
+          <a href="#/projets">Tout voir ${ICONS.link}</a>
+        </div></div>
+        <div class="hero-rail" id="featuredProjects">${featured.map(hero).join('')}</div>
+      </section>` : ''}
       ${recent.length ? `<section class="section"><div class="sec-head"><h2>Récemment ouverts</h2><button data-act="clear-recent">Effacer</button></div>
         <div class="chips-row">${recent.map(i => chip(i, `${S.opens[i.id] || 0} ouverture${(S.opens[i.id] || 0) > 1 ? 's' : ''}`)).join('')}</div></section>` : ''}
       <section class="section">
@@ -448,7 +465,7 @@ const VIEWS = {
         <div class="set"><div class="t"><b>Prénom</b><small>Utilisé pour l’accueil</small></div><input class="field" id="nameIn" value="${esc(S.name)}" style="max-width:180px"></div>
         <div class="set"><div class="t"><b>Couleurs</b><small>${THEMES[S.theme]?.[2] || ''}</small></div><div class="swatches">
           ${Object.entries(THEMES).map(([k, [a, b, l]]) => `<button class="swatch ${S.theme === k ? 'on' : ''}" style="--s1:${a};--s2:${b}" data-theme="${k}" aria-label="${l}"></button>`).join('')}</div></div>
-        <div class="set"><div class="t"><b>Fond animé</b><small>Aurore et étoiles en arrière-plan</small></div><input type="checkbox" class="switch" data-set="motion" ${S.motion ? 'checked' : ''}></div>
+        <div class="set"><div class="t"><b>Fond animé</b><small>Lueurs en arrière-plan</small></div><input type="checkbox" class="switch" data-set="motion" ${S.motion ? 'checked' : ''}></div>
         <div class="set"><div class="t"><b>Ouvrir dans un nouvel onglet</b><small>Le lobby reste ouvert derrière</small></div><input type="checkbox" class="switch" data-set="newTab" ${S.newTab ? 'checked' : ''}></div>
         <div class="set"><div class="t"><b>Vérifier les sites au lancement</b><small>Point vert / rouge et latence</small></div><input type="checkbox" class="switch" data-set="statusAuto" ${S.statusAuto ? 'checked' : ''}></div>
       </div></section>
@@ -490,6 +507,11 @@ const VIEWS = {
    Fiche détaillée (projets et apps)
    ============================================================ */
 const ICONS = {
+  grid: '<svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>',
+  layers: '<svg viewBox="0 0 24 24"><path d="m3 7 9-5 9 5-9 5zM3 12l9 5 9-5M3 17l9 5 9-5"/></svg>',
+  tasks: '<svg viewBox="0 0 24 24"><path d="m4 7 2 2 4-4m3 3h7M4 16l2 2 4-4m3 3h7"/></svg>',
+  left: '<svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg>',
+  right: '<svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>',
   gh: '<svg viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg>',
   link: '<svg viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></svg>',
   commit: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M3 12h6m6 0h6"/></svg>',
@@ -657,7 +679,7 @@ const closeMenu = () => $('#menu')?.remove();
 /* ============================================================
    Palette de commandes (⌘K)
    ============================================================ */
-let palSel = 0, palItems = [];
+let palSel = 0, palItems = [], paletteTrigger = null;
 const ACTIONS = [
   { id: 'go-home', name: 'Aller à l’accueil', sub: 'Navigation', run: () => go('') },
   { id: 'go-projets', name: 'Aller aux projets', sub: 'Navigation', run: () => go('projets') },
@@ -690,19 +712,60 @@ function paintPalette() {
     .map(({ i }) => ({ kind: 'app', id: i.id, name: i.name, sub: i.desc, icon: `<span class="ic" style="${iconStyle(i)}">${mono(i)}</span>` }));
   const acts = ACTIONS.map(a => ({ a, s: score(q, a.name, a.sub) })).filter(x => x.s > 0).sort((a, b) => b.s - a.s).slice(0, q ? 6 : 4)
     .map(({ a }) => ({ kind: 'act', id: a.id, name: a.name, sub: a.sub, icon: `<span class="ic">${ICONS.link.replace('M7 17 17 7M8 7h9v9', 'M5 12h14m-6-6 6 6-6 6')}</span>` }));
-  palItems = [...apps, ...acts];
+  const catalogRepos = new Set(items({ withHidden: true }).map(i => i.repo));
+  const repoList = gh.repos ? Object.values(gh.repos) : Object.keys(PUSH_SNAPSHOT).map(name => ({ name }));
+  const repos = q ? repoList.filter(r => !catalogRepos.has(r.name))
+    .map(r => ({ r, s: score(q, r.name, r.description, r.language) }))
+    .filter(x => x.s > 0).sort((a, b) => b.s - a.s).slice(0, 8)
+    .map(({ r }) => ({ kind: 'repo', id: r.name, name: r.name, sub: r.description || OWNER, icon: `<span class="ic">${ICONS.gh}</span>` })) : [];
+  palItems = [...apps, ...repos, ...acts];
   palSel = Math.min(palSel, Math.max(0, palItems.length - 1));
   let idx = 0;
-  const group = (title, arr) => arr.length ? `<li class="grp">${title}</li>` + arr.map(x => `<li class="it ${idx === palSel ? 'on' : ''}" data-idx="${idx++}" role="option">${x.icon}<span class="txt"><b>${hl(x.name, q)}</b><small>${esc(x.sub || '')}</small></span><kbd>↵</kbd></li>`).join('') : '';
-  $('#paletteList').innerHTML = palItems.length ? group('Apps et projets', apps) + group('Actions', acts) : '<li class="grp">Aucun résultat</li>';
-  $('#paletteList .it.on')?.scrollIntoView({ block: 'nearest' });
+  const group = (title, arr) => arr.length ? `<li class="grp" role="presentation">${title}</li>` + arr.map(x => {
+    const index = idx++;
+    return `<li class="it" id="palette-option-${index}" data-idx="${index}" role="option">${x.icon}<span class="txt"><b>${hl(x.name, q)}</b><small>${esc(x.sub || '')}</small></span><kbd>↵</kbd></li>`;
+  }).join('') : '';
+  $('#paletteList').innerHTML = palItems.length ? group('Apps et projets', apps) + group('Dépôts GitHub', repos) + group('Actions', acts) : '<li class="grp" role="presentation">Aucun résultat</li>';
+  selectPalette(palSel);
 }
-function openPalette() { closeMenu(); $('#paletteWrap').hidden = false; $('#paletteInput').value = ''; palSel = 0; paintPalette(); $('#paletteInput').focus(); }
-function closePalette() { $('#paletteInput').blur(); $('#paletteWrap').hidden = true; }
+function selectPalette(index, scroll = true) {
+  palSel = index;
+  const input = $('#paletteInput');
+  input.removeAttribute('aria-activedescendant');
+  $$('#paletteList .it').forEach(el => {
+    const active = +el.dataset.idx === index;
+    el.classList.toggle('on', active);
+    el.setAttribute('aria-selected', String(active));
+    if (active) {
+      input.setAttribute('aria-activedescendant', el.id);
+      if (scroll) el.scrollIntoView({ block: 'nearest' });
+    }
+  });
+}
+function openPalette() {
+  closeMenu();
+  paletteTrigger = document.activeElement;
+  $('#paletteWrap').hidden = false;
+  const input = $('#paletteInput');
+  input.value = '';
+  input.setAttribute('aria-expanded', 'true');
+  palSel = 0;
+  paintPalette();
+  input.focus();
+}
+function closePalette() {
+  if ($('#paletteWrap').hidden) return;
+  $('#paletteWrap').hidden = true;
+  $('#paletteInput').setAttribute('aria-expanded', 'false');
+  paletteTrigger?.focus({ preventScroll: true });
+  paletteTrigger = null;
+}
 function runPalette(k, repo = false) {
   const x = palItems[k]; if (!x) return;
   closePalette();
-  if (x.kind === 'app') launch(x.id, { repo }); else ACTIONS.find(a => a.id === x.id).run();
+  if (x.kind === 'app') launch(x.id, { repo });
+  else if (x.kind === 'repo') window.open(`https://github.com/${OWNER}/${encodeURIComponent(x.id)}`, '_blank', 'noopener');
+  else ACTIONS.find(a => a.id === x.id).run();
 }
 
 /* ============================================================
@@ -770,46 +833,10 @@ document.addEventListener('visibilitychange', () => {
 /* ============================================================
    Fond animé (aurore + étoiles), en pause quand l’onglet est caché
    ============================================================ */
-const bg = (() => {
-  const c = $('#bg'), ctx = c.getContext('2d');
-  let w, h, dpr, stars = [], raf = 0, t = 0, cols = ['#8b5cf6', '#22d3ee'], last = 0;
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function size() {
-    dpr = Math.min(1.5, devicePixelRatio || 1); w = innerWidth; h = innerHeight;
-    c.width = w * dpr; c.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (!stars.length) stars = Array.from({ length: 160 }, () => ({ x: Math.random(), y: Math.random(), r: Math.random() * 1.2 + .2, p: Math.random() * 6.28, s: Math.random() * .6 + .2 }));
-    draw();
-  }
-  function blob(x, y, r, col, a) {
-    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, col + Math.round(a * 255).toString(16).padStart(2, '0')); g.addColorStop(1, col + '00');
-    ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
-  }
-  function draw() {
-    ctx.fillStyle = '#06060d'; ctx.fillRect(0, 0, w, h);
-    const m = Math.max(w, h);
-    blob(w * (.2 + .08 * Math.sin(t * .00011)), h * (.1 + .06 * Math.cos(t * .00013)), m * .55, cols[0], .22);
-    blob(w * (.85 + .07 * Math.cos(t * .00009)), h * (.3 + .1 * Math.sin(t * .00012)), m * .45, cols[1], .13);
-    blob(w * (.5 + .15 * Math.sin(t * .00007)), h * (1 + .05 * Math.sin(t * .0001)), m * .6, cols[0], .12);
-    for (const s of stars) {
-      ctx.globalAlpha = .25 + .55 * (0.5 + 0.5 * Math.sin(s.p + t * .001 * s.s));
-      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(s.x * w, s.y * h, s.r, 0, 6.283); ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-  }
-  function loop(ts) {
-    raf = requestAnimationFrame(loop);
-    if (ts - last < 33) return; // ~30 i/s suffisent
-    t += Math.min(ts - (last || ts), 50); last = ts; draw();
-  }
-  let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(size, 120); });
-  return {
-    start() { size(); this.resume(); },
-    pause() { cancelAnimationFrame(raf); raf = 0; last = 0; },
-    resume() { if (S.motion && !reduce && !raf) raf = requestAnimationFrame(loop); else draw(); },
-    setColors(a, b) { cols = [a, b]; if (w) draw(); },
-  };
-})();
+const bg = {
+  pause() { $('#bg').classList.remove('moving'); },
+  resume() { $('#bg').classList.toggle('moving', S.motion && !document.hidden); },
+};
 
 /* ============================================================
    Routeur
@@ -839,11 +866,27 @@ function render(newPage = false) {
   if (!isNew && shown === current && body === lastHtml) { paintStatusPill(); return; } // rien n'a changé : on ne touche à rien
   lastHtml = body; shown = current;
   const y = scrollY;
+  const railX = isNew ? 0 : $('#featuredProjects')?.scrollLeft || 0;
   view.innerHTML = `<div class="view${isNew && S.motion ? ' enter' : ''}">${body}</div>`;
+  const rail = $('#featuredProjects');
+  if (rail) {
+    rail.scrollLeft = railX;
+    const updateControls = () => {
+      $('[data-rail-step="-1"]').disabled = rail.scrollLeft <= 1;
+      $('[data-rail-step="1"]').disabled = rail.scrollWidth - rail.clientWidth - rail.scrollLeft <= 1;
+    };
+    rail.addEventListener('scroll', updateControls, { passive: true });
+    updateControls();
+  }
   scrollTo({ top: isNew ? 0 : y });
   paintStatusPill();
-  $$('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === current));
-  document.title = { home: 'Lobby · Zeyn', projets: 'Projets · Lobby', apps: 'Apps · Lobby', activite: 'Activité · Lobby', claude: 'Claude Pro · Lobby', reglages: 'Réglages · Lobby' }[current];
+  $$('#tabs a').forEach(a => {
+    const active = a.dataset.tab === current;
+    a.classList.toggle('on', active);
+    if (active) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  });
+  document.title = { home: 'Zeynzer Lobby', projets: 'Projets · Lobby', apps: 'Apps · Lobby', activite: 'Activité · Lobby', claude: 'Claude Pro · Lobby', reglages: 'Réglages · Lobby' }[current];
 }
 addEventListener('hashchange', route);
 
@@ -852,10 +895,16 @@ addEventListener('hashchange', route);
    ============================================================ */
 let lpTimer;
 document.addEventListener('click', async e => {
-  const t = e.target.closest('[data-copy],[data-skill-demo],[data-open],[data-sheet],[data-repo],[data-menu],[data-pin],[data-share],[data-hide],[data-unhide],[data-act],[data-theme],[data-cat],[data-href],[data-add-repo],[data-del-custom],[data-close],[data-k],[data-todo-del],[data-idx]');
+  const t = e.target.closest('[data-copy],[data-skill-demo],[data-open],[data-sheet],[data-repo],[data-menu],[data-pin],[data-share],[data-hide],[data-unhide],[data-act],[data-theme],[data-cat],[data-href],[data-add-repo],[data-del-custom],[data-close],[data-k],[data-todo-del],[data-rail-step],[data-idx]');
   if (!t) { if (!e.target.closest('#menu')) closeMenu(); return; }
   if (t.closest('#menu')) closeMenu();
   const d = t.dataset;
+  if (d.railStep) {
+    const rail = $('#featuredProjects');
+    const step = rail.firstElementChild.offsetWidth + parseFloat(getComputedStyle(rail).columnGap);
+    const smooth = S.motion && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return rail.scrollBy({ left: Number(d.railStep) * step, behavior: smooth ? 'smooth' : 'auto' });
+  }
   if (d.copy) {
     const [sid, n] = d.copy.split(':');
     const text = SKILLS.find(x => x.id === sid)?.prompts[+n];
@@ -951,8 +1000,8 @@ document.addEventListener('keydown', e => {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); return $('#paletteWrap').hidden ? openPalette() : closePalette(); }
   if (!$('#paletteWrap').hidden) {
     if (e.key === 'Escape') closePalette();
-    else if (e.key === 'ArrowDown') { e.preventDefault(); palSel = Math.min(palItems.length - 1, palSel + 1); paintPalette(); }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); palSel = Math.max(0, palSel - 1); paintPalette(); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); selectPalette(Math.min(Math.max(0, palItems.length - 1), palSel + 1)); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); selectPalette(Math.max(0, palSel - 1)); }
     else if (e.key === 'Enter') { e.preventDefault(); runPalette(palSel, e.shiftKey); }
     return;
   }
@@ -961,11 +1010,14 @@ document.addEventListener('keydown', e => {
   if (e.key === '/') { e.preventDefault(); openPalette(); }
   else if ('123456'.includes(e.key) && e.key.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey) go(['', 'projets', 'apps', 'claude', 'activite', 'reglages'][+e.key - 1]);
   else if (e.key.toLowerCase() === 'l' && S.pinHash) lock.show();
-  else if (e.key === 'Enter' && document.activeElement?.dataset?.open) launch(document.activeElement.dataset.open);
-  else if (e.key === 'Enter' && document.activeElement?.dataset?.sheet) openSheet(document.activeElement.dataset.sheet);
+  else if (e.key === 'Enter' && !document.activeElement?.matches('a, button') && document.activeElement?.dataset?.open) launch(document.activeElement.dataset.open);
+  else if (e.key === 'Enter' && !document.activeElement?.matches('a, button') && document.activeElement?.dataset?.sheet) openSheet(document.activeElement.dataset.sheet);
 });
 $('#paletteInput').addEventListener('input', () => { palSel = 0; paintPalette(); });
-$('#paletteList').addEventListener('mousemove', e => { const it = e.target.closest('.it'); if (it && +it.dataset.idx !== palSel) { palSel = +it.dataset.idx; $$('#paletteList .it').forEach(x => x.classList.toggle('on', +x.dataset.idx === palSel)); } });
+$('#paletteList').addEventListener('mousemove', e => {
+  const it = e.target.closest('.it');
+  if (it && +it.dataset.idx !== palSel) selectPalette(+it.dataset.idx, false);
+});
 $('#searchBtn').onclick = openPalette;
 $('#statusPill').onclick = () => checkAll(true);
 // Glisser la fiche vers le bas pour la fermer (mobile) : suit le doigt 1:1, tient compte de l'élan
@@ -1051,10 +1103,13 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
    ============================================================ */
 // Raccourcis d’app (manifest) : ?go=critical ouvre directement le site
 const goParam = new URLSearchParams(location.search).get('go');
-bg.start();
+bg.resume();
 applyTheme();
 tickClock(); setInterval(tickClock, 15e3);
-$('#railFoot').innerHTML = `<div style="display:flex;gap:8px;align-items:center"><kbd>⌘K</kbd> recherche</div><div style="margin-top:8px">v${VERSION}</div>`;
+$('#searchBtn kbd').textContent = searchShortcut;
+$('#railFoot').innerHTML = `<a class="rail-profile" href="https://github.com/${OWNER}" target="_blank" rel="noopener">
+  <span class="profile-icon">${ICONS.gh}</span><span><b>${OWNER}</b><small>Profil GitHub</small></span>${ICONS.link}
+</a>`;
 if (S.pinHash && !sessionStorage.getItem('lobby.unlocked')) lock.show();
 route();
 loadGitHub();

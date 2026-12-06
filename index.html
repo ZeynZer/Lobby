@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Lobby · Zeyn</title>
+<title>Zeynzer Lobby</title>
 <meta name="description" content="Le lobby personnel de Zeyn : tous ses projets et applications en un seul endroit.">
-<meta name="theme-color" content="#06060d">
+<meta name="theme-color" content="#080910">
 <meta name="color-scheme" content="dark">
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-<canvas id="bg" aria-hidden="true"></canvas>
+<div id="bg" aria-hidden="true"></div>
 
 <!-- Verrou par code -->
 <div id="lock" class="lock" hidden>
@@ -35,7 +35,7 @@
   <aside class="rail">
     <a class="rail-brand" href="#/">
       <span class="mark"><img src="icons/icon.svg" alt=""></span>
-      <span class="rail-name">Lobby</span>
+      <span class="rail-name">Zeynzer <small>Lobby</small></span>
     </a>
     <nav class="tabs" id="tabs" aria-label="Navigation">
       <a href="#/" data-tab="home"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Accueil</span></a>
@@ -59,7 +59,7 @@
       </div>
       <div class="top-right">
         <button class="pill status-pill" id="statusPill" title="Vérifier les sites"><i class="dot"></i><span>…</span></button>
-        <button class="pill search-btn" id="searchBtn" aria-label="Rechercher">
+        <button class="pill search-btn" id="searchBtn" aria-label="Rechercher" aria-haspopup="dialog">
           <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
           <span class="only-desktop">Rechercher</span><kbd class="only-desktop">⌘K</kbd>
         </button>
@@ -81,7 +81,7 @@
   <div class="palette" role="dialog" aria-modal="true" aria-label="Recherche">
     <div class="palette-input">
       <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input id="paletteInput" placeholder="Ouvrir une app, un dépôt, une action…" autocomplete="off" spellcheck="false">
+      <input id="paletteInput" aria-label="Rechercher dans le lobby" role="combobox" aria-autocomplete="list" aria-controls="paletteList" aria-expanded="false" placeholder="Ouvrir une app, un dépôt, une action…" autocomplete="off" spellcheck="false">
       <kbd>Échap</kbd>
     </div>
     <ul class="palette-list" id="paletteList" role="listbox"></ul>

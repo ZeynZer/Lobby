@@ -1,6 +1,6 @@
 // Lobby · service worker
 // Augmente VERSION à chaque modification pour que l'app se mette à jour.
-const VERSION = 'lobby-1.0.5';
+const VERSION = 'lobby-1.1.0';
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './css/app.css', './js/app.js', './js/data.js',
   './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
@@ -10,7 +10,7 @@ const SHELL = [
   './shots/critical.webp', './shots/dodge.webp', './shots/emberfall.webp', './shots/family.webp', './shots/flashcards.webp',
   './shots/freelance.webp', './shots/gesture.webp', './shots/login.webp', './shots/maths.webp', './shots/mchouch.webp',
   './shots/miner.webp', './shots/routezero.webp', './shots/scorer.webp', './shots/stratos.webp', './shots/zscorer.webp',
-  './shots/zzcoin.webp',
+  './shots/zzcoin.webp', './shots/lobby-orbit.webp', './icons/maskable-512.png',
 ];
 
 // Nouvelle version : on la télécharge en entier (sans cache HTTP) puis on prend la main tout de suite,
