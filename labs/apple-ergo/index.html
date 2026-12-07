@@ -193,6 +193,38 @@ body.ae, .ae-app {
 }
 .ae-navbar.ae-scrolled { background: var(--ae-material); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); box-shadow: inset 0 -0.5px 0 var(--ae-separator); }
 .ae-navbar .ae-nav-title { opacity: 0; }
+
+/* ---------- Verre (iOS 26) sur du vrai DOM ----------
+   Fonctionne partout (Safari compris) : flou + saturation + liseré spéculaire.
+   Pour la vraie réfraction, sur un fond que tu contrôles : glass.js + liquid-glass.js. */
+.ae-glass {
+  background: linear-gradient(180deg, rgba(255,255,255,.62), rgba(255,255,255,.34));
+  -webkit-backdrop-filter: blur(22px) saturate(190%) brightness(1.04);
+  backdrop-filter: blur(22px) saturate(190%) brightness(1.04);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.85),       /* reflet du haut */
+    inset 0 -1px 0 rgba(255,255,255,.25),      /* rebond de lumière en bas */
+    inset 0 0 0 .5px rgba(255,255,255,.45),    /* liseré */
+    0 10px 30px rgba(0,0,0,.14), 0 1px 2px rgba(0,0,0,.08);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .ae-glass {
+    background: linear-gradient(180deg, rgba(60,60,67,.55), rgba(30,30,32,.45));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 -1px 0 rgba(255,255,255,.08), inset 0 0 0 .5px rgba(255,255,255,.2), 0 10px 30px rgba(0,0,0,.45);
+  }
+}
+:root[data-theme="dark"] .ae-glass {
+  background: linear-gradient(180deg, rgba(60,60,67,.55), rgba(30,30,32,.45));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 -1px 0 rgba(255,255,255,.08), inset 0 0 0 .5px rgba(255,255,255,.2), 0 10px 30px rgba(0,0,0,.45);
+}
+/* Barre d'onglets flottante en capsule, style iOS 26 */
+.ae-tabbar.ae-floating {
+  left: calc(16px + var(--ae-safe-l)); right: calc(16px + var(--ae-safe-r));
+  bottom: calc(max(var(--ae-safe-b), 12px)); padding: 4px; border-radius: 999px; gap: 2px;
+}
+.ae-tabbar.ae-floating .ae-tab { min-height: 54px; border-radius: 999px; }
+.ae-tabbar.ae-floating .ae-tab[aria-selected="true"] { background: var(--ae-fill-3); }
+.ae-glass-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 </style>
 <style>
   html, body { height: 100%; overflow: hidden; }
@@ -216,6 +248,12 @@ body.ae, .ae-app {
   .close-x::after { content: ""; position: absolute; inset: -7px; } /* cible 44 px */
   .close-x { position: relative; }
   .tab-panel[hidden] { display: none; }
+  .glass-stage { position: absolute; inset: 0; z-index: 15; background: #111; }
+  .glass-stage[hidden] { display: none; }
+  .glass-hint { position: absolute; left: 0; right: 0; top: 0; padding: calc(var(--ae-safe-t) + 14px) 20px 0; color: #fff; pointer-events: none; text-shadow: 0 1px 8px rgba(0,0,0,.45); }
+  .glass-hint b { display: block; font: var(--ae-title1); }
+  .glass-hint span { display: block; font: var(--ae-subhead); opacity: .9; max-width: 340px; margin-top: 4px; }
+  .glass-fallback { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font: var(--ae-headline); padding: 40px; text-align: center; }
 </style>
 </head>
 <body class="ae">
@@ -266,15 +304,19 @@ body.ae, .ae-app {
           <p class="note">Les ressorts deviennent instantanés si « Réduire les animations » est activé.</p>
         </div>
         <div class="tab-panel" data-tab="2" hidden>
-          <div class="ae-section-header">Profil</div>
-          <div class="ae-list"><div class="ae-row">Zeyn<span class="ae-detail">Démo</span></div></div>
+
         </div>
       </div>
 
-      <nav class="ae-tabbar ae-material ae-hairline-t" role="tablist" id="tabbar">
+      <div class="glass-stage" id="glassStage" hidden>
+        <canvas class="ae-glass-canvas" id="glassCanvas"></canvas>
+        <div class="glass-hint"><b>Verre liquide</b><span>Attrape une forme : elle gonfle sous le doigt. Lance-la, rapproche-les pour qu'elles fusionnent. La grosse goutte s'aimante aux coins, comme l'image dans l'image.</span></div>
+      </div>
+
+      <nav class="ae-tabbar ae-glass ae-floating" role="tablist" id="tabbar">
         <button class="ae-tab" role="tab" aria-selected="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.2 3 10.4V21h6.5v-6h5v6H21V10.4z"/></svg>Accueil</button>
         <button class="ae-tab" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Réglages</button>
-        <button class="ae-tab" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 21c.8-4.4 4.3-7 8.5-7s7.7 2.6 8.5 7z"/></svg>Profil</button>
+        <button class="ae-tab" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5c-.4 0-.7.2-.9.5C9 6.200 5.5 10.600 5.5 14.5a6.5 6.5 0 0 0 13 0C18.500 10.600 15 6.200 12.900 3c-.2-.3-.5-.5-.9-.5z"/></svg>Verre</button>
       </nav>
     </section>
 
@@ -893,6 +935,237 @@ body.ae, .ae-app {
   };
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
+<script>/* liquid-glass.js — physically based refractive glass for WebGL2.
+   Usage:
+     const glass = createLiquidGlass(canvas, {
+       background: imgOrCanvasOrVideo,          // what lies behind the glass
+       shapes: [{x,y,w,h,r}],                    // CSS px, centre + half-size + corner radius (max 8)
+       params: {ior:1.5, bezel:30, depth:40, disp:0.04, blur:1.5, tint:0.06, fuse:60, light:-45, spec:1}
+     });
+     glass.shapes[0].x = 200;  glass.set({ior:1.33});  glass.setBackground(src);  glass.destroy();
+   The background is drawn "cover" into the canvas size. Call glass.refreshBackground() each frame for video/animated canvases. */
+(function (g) {
+const MAX = 8;
+const VS = `#version 300 es
+in vec2 a;void main(){gl_Position=vec4(a,0.,1.);}`;
+const FS = `#version 300 es
+precision highp float;
+#define MAX ${MAX}
+uniform sampler2D uBg;uniform vec2 uRes;uniform vec4 uS[MAX];uniform float uR[MAX];uniform int uN;
+uniform float uK,uIor,uBezel,uDepth,uDisp,uBlur,uTint,uLight,uSpec,uDpr,uShadow;uniform int uDebug;
+out vec4 o;
+float sdBox(vec2 p,vec2 b,float r){r=min(r,min(b.x,b.y));vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
+float smin(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
+float map(vec2 p){float d=1e5;for(int i=0;i<MAX;i++){if(i>=uN)break;float di=sdBox(p-uS[i].xy,uS[i].zw,uR[i]);d=i==0?di:smin(d,di,uK);}return d;}
+vec3 tex(vec2 p,float lod){return textureLod(uBg,vec2(p.x/uRes.x,1.-p.y/uRes.y),lod).rgb;}
+vec3 blurTex(vec2 p,float rad){
+ if(rad<.5)return tex(p,0.);
+ float lod=max(log2(rad/3.),0.);vec3 c=tex(p,lod);
+ for(int i=0;i<10;i++){float f=float(i)+.5;float a=f*2.39996;c+=tex(p+vec2(cos(a),sin(a))*sqrt(f/10.)*rad,lod);}
+ return c/11.;}
+vec2 refrOff(vec3 n,float eta,float dist){vec3 r=refract(vec3(0,0,-1),n,eta);vec2 v=r.xy/max(-r.z,.08)*dist;float m=length(v),cap=dist*3.;return m>cap?v*cap/m:v;}
+void main(){
+ vec2 p=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y);
+ float d=map(p);vec3 bg=tex(p,0.);
+ float ds=map(p-vec2(0.,10.*uDpr));
+ vec3 outC=bg*(1.-(1.-smoothstep(-10.*uDpr,40.*uDpr,ds))*uShadow);
+ if(d>1.5*uDpr){o=vec4(outC,1.);return;}
+ float bez=uBezel*uDpr,t=clamp(-d/bez,0.,1.),e=1.-t,root=sqrt(max(1.-e*e,1e-4));
+ float h=bez*root,slope=min(e/root,40.);
+ vec2 gd=vec2(map(p+vec2(1,0))-map(p-vec2(1,0)),map(p+vec2(0,1))-map(p-vec2(0,1)));gd/=max(length(gd),1e-5);
+ vec3 n=normalize(vec3(gd*slope,1.));
+ float dist=h+uDepth*uDpr,br=uBlur*uDpr;
+ vec3 col=vec3(blurTex(p+refrOff(n,1./(uIor-uDisp),dist),br).r,blurTex(p+refrOff(n,1./uIor,dist),br).g,blurTex(p+refrOff(n,1./(uIor+uDisp),dist),br).b);
+ float l=dot(col,vec3(.299,.587,.114));col=mix(vec3(l),col,1.18);col=mix(col,vec3(1.),uTint);
+ float F=.04+.96*pow(1.-n.z,5.);col=mix(col,tex(p-n.xy*bez*2.,6.)*1.1+.12,clamp(F,0.,1.)*.7);
+ float a=radians(uLight);vec2 L2=vec2(cos(a),sin(a));vec3 Hh=normalize(normalize(vec3(L2,.9))+vec3(0,0,1));
+ float spec=pow(max(dot(n,Hh),0.),80.)*1.2,face=dot(gd,L2);
+ float rim=exp(d/(1.2*uDpr))*(.35+.65*pow(abs(face),1.5))*(face>0.?1.:.6);
+ col+=(spec+rim*.9)*uSpec;col*=1.-.08*e*e;
+ if(uDebug==1)col=n*.5+.5;
+ o=vec4(mix(outC,col,clamp(.5-d/uDpr,0.,1.)),1.);
+}`;
+function createLiquidGlass(canvas, opt = {}) {
+  const gl = canvas.getContext('webgl2', { antialias: false });
+  if (!gl) throw new Error('WebGL2 unavailable');
+  const P = Object.assign({ ior:1.5, bezel:30, depth:40, disp:0.04, blur:1.5, tint:0.06, fuse:60, light:-45, spec:1, shadow:0.28, debug:false }, opt.params);
+  const api = { shapes: opt.shapes || [], params: P };
+  const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw gl.getShaderInfoLog(x); return x; };
+  const prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog); gl.useProgram(prog);
+  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,3,-1,-1,3]), gl.STATIC_DRAW);
+  const al = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(al); gl.vertexAttribPointer(al, 2, gl.FLOAT, false, 0, 0);
+  const U = {}; for (const n of ['uBg','uRes','uS','uR','uN','uK','uIor','uBezel','uDepth','uDisp','uBlur','uTint','uLight','uSpec','uDpr','uShadow','uDebug']) U[n] = gl.getUniformLocation(prog, n);
+  const tx = gl.createTexture(), bc = document.createElement('canvas'), bx = bc.getContext('2d');
+  let src = opt.background || null, dpr = 1, W = 0, H = 0, raf = 0;
+  function refreshBackground() {
+    bc.width = canvas.width; bc.height = canvas.height;
+    if (src) { const sw = src.videoWidth || src.naturalWidth || src.width, shh = src.videoHeight || src.naturalHeight || src.height;
+      const s = Math.max(bc.width / sw, bc.height / shh); bx.drawImage(src, (bc.width - sw * s) / 2, (bc.height - shh * s) / 2, sw * s, shh * s); }
+    gl.bindTexture(gl.TEXTURE_2D, tx); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bc); gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, p, gl.CLAMP_TO_EDGE);
+  }
+  function resize() { dpr = Math.min(devicePixelRatio || 1, 2); W = canvas.clientWidth; H = canvas.clientHeight;
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); refreshBackground(); }
+  function draw() {
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    const s = api.shapes.slice(0, MAX), a = new Float32Array(MAX * 4), r = new Float32Array(MAX);
+    s.forEach((q, i) => { a.set([q.x * dpr, q.y * dpr, q.w * dpr, q.h * dpr], i * 4); r[i] = (q.r ?? 20) * dpr; });
+    gl.uniform1i(U.uBg, 0); gl.uniform2f(U.uRes, canvas.width, canvas.height); gl.uniform4fv(U.uS, a); gl.uniform1fv(U.uR, r); gl.uniform1i(U.uN, s.length);
+    gl.uniform1f(U.uK, Math.max(P.fuse, 0.01) * dpr); gl.uniform1f(U.uIor, P.ior); gl.uniform1f(U.uBezel, P.bezel); gl.uniform1f(U.uDepth, P.depth);
+    gl.uniform1f(U.uDisp, P.disp); gl.uniform1f(U.uBlur, P.blur); gl.uniform1f(U.uTint, P.tint); gl.uniform1f(U.uLight, P.light);
+    gl.uniform1f(U.uSpec, P.spec); gl.uniform1f(U.uDpr, dpr); gl.uniform1f(U.uShadow, P.shadow); gl.uniform1i(U.uDebug, P.debug ? 1 : 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  const ro = new ResizeObserver(resize); ro.observe(canvas); resize();
+  const loop = () => { raf = requestAnimationFrame(loop); opt.onFrame && opt.onFrame(api); draw(); }; loop();
+  return Object.assign(api, {
+    set: o => Object.assign(P, o), setBackground: s => { src = s; refreshBackground(); }, refreshBackground, draw,
+    hitTest(x, y) { return api.shapes.find(s => { const r = Math.min(s.r ?? 20, s.w, s.h), qx = Math.abs(x - s.x) - s.w + r, qy = Math.abs(y - s.y) - s.h + r;
+      return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r < 0; }); },
+    destroy() { cancelAnimationFrame(raf); ro.disconnect(); gl.deleteProgram(prog); gl.deleteTexture(tx); gl.deleteBuffer(buf); }
+  });
+}
+g.createLiquidGlass = createLiquidGlass;
+if (typeof module !== 'undefined') module.exports = { createLiquidGlass };
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>/*!
+ * apple-ergo · glass.js  (nécessite spring.js + liquid-glass.js ; haptics.js optionnel)
+ * Verre liquide iOS 26 qui BOUGE comme sur iPhone : les formes en verre réfractif
+ * se saisissent en 1:1, gonflent sous le doigt, se lancent avec inertie,
+ * rebondissent en élastique sur les bords, s'aimantent (ex. image dans l'image)
+ * et fusionnent comme du liquide quand on les rapproche.
+ *
+ * Rappel : WebGL ne lit pas le HTML derrière lui. Le verre réfracte un fond
+ * que tu fournis (image, vidéo, canvas peint). Pour des éléments DOM par-dessus
+ * du contenu réel, utilise la classe CSS .ae-glass (ergo.css).
+ */
+(function (root) {
+  'use strict';
+  var AE = root.AppleErgo;
+  if (!AE || !AE.spring) throw new Error('apple-ergo: charge spring.js avant glass.js');
+  var hap = function (t) { AE.haptic && AE.haptic(t); };
+
+  /* Préréglages du moteur liquid-glass */
+  AE.GLASS = {
+    liquid:  { ior: 1.5,  bezel: 30,  depth: 40, disp: 0.04, blur: 1.5, tint: 0.06, fuse: 60, spec: 1 },
+    drop:    { ior: 1.33, bezel: 160, depth: 6,  disp: 0.01, blur: 0,   tint: 0,    fuse: 90, spec: 1.3 },
+    crystal: { ior: 2.1,  bezel: 45,  depth: 90, disp: 0.16, blur: 0,   tint: 0,    fuse: 40, spec: 1.6 },
+    frosted: { ior: 1.5,  bezel: 22,  depth: 30, disp: 0.02, blur: 14,  tint: 0.2,  fuse: 60, spec: 0.7 }
+  };
+
+  /** Coins d'un cadre, pour un aimantage type « image dans l'image ». */
+  AE.cornerSnap = function (o) {
+    o = o || {};
+    var m = o.margin == null ? 16 : o.margin, top = o.top || 0, bottom = o.bottom || 0;
+    return function (s, px, py, W, H) {
+      return { x: AE.nearest(px, [m + s.w, W - m - s.w]), y: AE.nearest(py, [top + m + s.h, H - bottom - m - s.h]) };
+    };
+  };
+
+  /**
+   * canvas : <canvas> plein cadre (CSS), sa taille CSS fait foi.
+   * opts: {
+   *   background : image / canvas / vidéo derrière le verre
+   *   shapes     : [{x, y, w, h, r, id, draggable, snap(s, px, py, W, H) -> {x, y}}]  (CSS px, demi-tailles)
+   *   params     : AE.GLASS.liquid (défaut) ou objet de réglages
+   *   pressScale : 1.12  (le verre gonfle sous le doigt, comme iOS 26)
+   *   padding    : 8     (marge intérieure des bords élastiques)
+   *   onTap(shape), onFrame(glass)
+   * }
+   * Retourne l'objet du moteur (shapes, set, destroy…) + moveTo(shape, x, y).
+   */
+  AE.glassScene = function (canvas, opts) {
+    opts = opts || {};
+    if (typeof root.createLiquidGlass !== 'function') throw new Error('apple-ergo: charge liquid-glass.js avant glass.js');
+    var shapes = opts.shapes || [];
+    shapes.forEach(function (s) { s.__base = { w: s.w, h: s.h, r: s.r == null ? 20 : s.r }; s.__k = 1; s.__anim = {}; });
+    var glass = root.createLiquidGlass(canvas, {
+      background: opts.background, shapes: shapes,
+      params: Object.assign({}, AE.GLASS.liquid, opts.params || {}),
+      onFrame: opts.onFrame
+    });
+    var pressK = opts.pressScale || 1.12, pad = opts.padding == null ? 8 : opts.padding;
+    function W() { return canvas.clientWidth; }
+    function H() { return canvas.clientHeight; }
+    function bounds(s) { return { x0: pad + s.w, x1: W() - pad - s.w, y0: pad + s.h, y1: H() - pad - s.h }; }
+    function setK(s, k) { s.__k = k; s.w = s.__base.w * k; s.h = s.__base.h * k; s.r = s.__base.r * k; }
+    function stop(s, key) { var a = s.__anim[key]; if (a) { a.stop(); s.__anim[key] = null; } }
+    function springKey(s, key, to, vel, cfg, set) {
+      stop(s, key);
+      s.__anim[key] = AE.spring({ from: key === 'k' ? s.__k : s[key], to: to, velocity: vel || 0, duration: cfg.duration, bounce: cfg.bounce, onUpdate: set, restDelta: key === 'k' ? 0.0005 : 0.2 });
+    }
+    // dans les bornes, avec élastique au-delà
+    function band(v, a, b) {
+      if (v < a) return a - AE.rubberband(a - v, 300);
+      if (v > b) return b + AE.rubberband(v - b, 300);
+      return v;
+    }
+
+    var cur = null; // { s, id, ox, oy, sx, sy, tx, ty, moved }
+    function local(e) { var r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+
+    function down(e) {
+      if (cur) return;
+      var p = local(e), s = glass.hitTest(p.x, p.y);
+      if (!s || s.draggable === false) return;
+      if (e.pointerType === 'mouse') e.preventDefault();
+      stop(s, 'x'); stop(s, 'y'); // interruption : on reprend la forme là où elle est
+      cur = { s: s, id: e.pointerId, ox: p.x - s.x, oy: p.y - s.y, sx: p.x, sy: p.y, tx: AE.VelocityTracker(), ty: AE.VelocityTracker(), moved: false };
+      cur.tx.add(p.x, e.timeStamp); cur.ty.add(p.y, e.timeStamp);
+      // le verre gonfle sous le doigt (réponse immédiate)
+      springKey(s, 'k', pressK, 0, { duration: 0.3, bounce: 0.2 }, function (v) { setK(s, v); });
+      // la forme saisie passe devant les autres
+      var i = glass.shapes.indexOf(s); glass.shapes.splice(i, 1); glass.shapes.push(s);
+      hap('light');
+      root.addEventListener('pointermove', move, { passive: false });
+      root.addEventListener('pointerup', up);
+      root.addEventListener('pointercancel', up);
+    }
+    function move(e) {
+      if (!cur || e.pointerId !== cur.id) return;
+      if (e.cancelable) e.preventDefault();
+      var p = local(e), s = cur.s;
+      cur.tx.add(p.x, e.timeStamp); cur.ty.add(p.y, e.timeStamp);
+      if (!cur.moved && Math.hypot(p.x - cur.sx, p.y - cur.sy) > 6) cur.moved = true;
+      var b = bounds(s);
+      s.x = band(p.x - cur.ox, b.x0, b.x1); // suivi 1:1
+      s.y = band(p.y - cur.oy, b.y0, b.y1);
+    }
+    function up(e) {
+      if (!cur || e.pointerId !== cur.id) return;
+      root.removeEventListener('pointermove', move);
+      root.removeEventListener('pointerup', up);
+      root.removeEventListener('pointercancel', up);
+      var s = cur.s, vx = cur.tx.velocity(), vy = cur.ty.velocity(), moved = cur.moved;
+      cur = null;
+      springKey(s, 'k', 1, 0, { duration: 0.45, bounce: 0.35 }, function (v) { setK(s, v); });
+      if (!moved) { opts.onTap && opts.onTap(s); return; }
+      // destination = projection d'inertie, puis aimantage éventuel, puis bornes
+      var px = s.x + AE.project(vx, 0.995), py = s.y + AE.project(vy, 0.995);
+      var b = bounds(s), t;
+      if (s.snap) { t = s.snap(s, px, py, W(), H()); hap('selection'); }
+      else t = { x: AE.clamp(px, b.x0, b.x1), y: AE.clamp(py, b.y0, b.y1) };
+      var cfg = { duration: 0.55, bounce: s.snap ? 0.12 : 0.18 };
+      springKey(s, 'x', t.x, vx, cfg, function (v) { s.x = v; });
+      springKey(s, 'y', t.y, vy, cfg, function (v) { s.y = v; });
+    }
+    canvas.style.touchAction = 'none';
+    canvas.addEventListener('pointerdown', down);
+
+    glass.moveTo = function (s, x, y, cfg) {
+      cfg = cfg || AE.SPRINGS.smooth;
+      springKey(s, 'x', x, 0, cfg, function (v) { s.x = v; });
+      springKey(s, 'y', y, 0, cfg, function (v) { s.y = v; });
+    };
+    var destroy = glass.destroy;
+    glass.destroy = function () { canvas.removeEventListener('pointerdown', down); destroy(); };
+    return glass;
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
 <script>
 (function () {
   var AE = window.AppleErgo, $ = function (id) { return document.getElementById(id); };
@@ -931,19 +1204,62 @@ body.ae, .ae-app {
   $('hapticState').textContent = AE.haptics.supported() ? 'Disponible' : 'Indisponible';
   $('hapticBtn').addEventListener('click', function () { AE.haptic('success'); });
 
+  // Verre liquide : fond peint (le verre WebGL réfracte un fond que l'on fournit)
+  function paintPoster(w, h) {
+    var c = document.createElement('canvas'), k = 2; c.width = w * k; c.height = h * k;
+    var g = c.getContext('2d'); g.scale(k, k);
+    var grd = g.createLinearGradient(0, 0, w, h); grd.addColorStop(0, '#0A84FF'); grd.addColorStop(.55, '#5E5CE6'); grd.addColorStop(1, '#FF375F');
+    g.fillStyle = grd; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#FFD60A'; g.beginPath(); g.arc(w * .85, h * .3, w * .32, 0, 7); g.fill();
+    g.fillStyle = '#30D158'; g.beginPath(); g.arc(w * .1, h * .78, w * .3, 0, 7); g.fill();
+    g.save(); g.translate(w / 2, h * .55); g.rotate(-.35);
+    for (var i = -40; i < 40; i++) { g.fillStyle = i % 2 ? '#111' : '#fff'; g.fillRect(i * 14, -34, 14, 68); }
+    g.restore();
+    g.strokeStyle = 'rgba(255,255,255,.25)'; g.lineWidth = 1;
+    for (var x = 0; x < w; x += 28) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+    for (var y = 0; y < h; y += 28) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+    g.fillStyle = '#fff'; g.font = '900 ' + Math.round(w * .3) + 'px -apple-system, Inter, system-ui, sans-serif';
+    g.fillText('ERGO', 14, h * .42); g.fillStyle = '#111'; g.fillText('iOS', w * .3, h * .9);
+    return c;
+  }
+  var scene = null;
+  function openGlass() {
+    var stage = $('glassStage'), cv = $('glassCanvas'); stage.hidden = false;
+    if (scene) return;
+    var w = stage.clientWidth, h = stage.clientHeight;
+    var safeB = 100, top = 150;
+    var shapes = [
+      { id: 'pip', x: w - 76, y: h - safeB - 76, w: 58, h: 58, r: 58, snap: AE.cornerSnap({ margin: 18, top: top, bottom: safeB }) },
+      { id: 'pill', x: w / 2, y: h * .52, w: 92, h: 30, r: 30 },
+      { id: 'a', x: w * .3, y: h * .64, w: 34, h: 34, r: 34 },
+      { id: 'b', x: w * .74, y: h * .4, w: 34, h: 34, r: 34 }
+    ];
+    try {
+      scene = AE.glassScene(cv, { background: paintPoster(w, h), shapes: shapes, params: AE.GLASS.liquid,
+        onTap: function (s) { AE.haptic('selection'); } });
+    } catch (e) {
+      var f = document.createElement('div'); f.className = 'glass-fallback'; f.textContent = 'WebGL2 indisponible sur cet appareil : le verre réfractif ne peut pas s\u2019afficher.'; stage.appendChild(f);
+    }
+  }
+  function closeGlass() { $('glassStage').hidden = true; if (scene) { scene.destroy(); scene = null; } }
+
   // Onglets
   var tabs = $('tabbar').querySelectorAll('.ae-tab'), panels = document.querySelectorAll('.tab-panel');
+  function selectTab(i, silent) {
+    if (!silent) AE.haptic('selection');
+    tabs.forEach(function (o, j) { o.setAttribute('aria-selected', j === i ? 'true' : 'false'); });
+    panels.forEach(function (p) { p.hidden = p.getAttribute('data-tab') !== String(i); });
+    var titles = ['Ergo Apple', 'Réglages', 'Verre'];
+    $('largeTitle').textContent = $('smallTitle').textContent = titles[i];
+    if (i === 2) openGlass(); else closeGlass();
+  }
   tabs.forEach(function (t, i) {
     t.addEventListener('click', function () {
       if (t.getAttribute('aria-selected') === 'true') { // re-tap : remonter en haut, comme iOS
         var s = $('homeScroll'); AE.spring({ from: s.scrollTop, to: 0, duration: 0.5, bounce: 0, onUpdate: function (v) { s.scrollTop = v; } });
         return;
       }
-      AE.haptic('selection');
-      tabs.forEach(function (o, j) { o.setAttribute('aria-selected', j === i ? 'true' : 'false'); });
-      panels.forEach(function (p) { p.hidden = p.getAttribute('data-tab') !== String(i); });
-      var titles = ['Ergo Apple', 'Réglages', 'Profil'];
-      $('largeTitle').textContent = $('smallTitle').textContent = titles[i];
+      selectTab(i);
     });
   });
   // Thème
@@ -954,6 +1270,7 @@ body.ae, .ae-app {
   var preset = new URLSearchParams(location.search).get('preset');
   if (preset === 'Feuille du bas') setTimeout(function () { sheet.open(0); }, 350);
   else if (preset === 'Retour par le bord') setTimeout(function () { detail.style.display = 'block'; nav.push(); }, 350);
+  else if (preset === 'Verre liquide') selectTab(2, true);
   else if (preset === 'Mode sombre') { ti = 1; document.documentElement.setAttribute('data-theme', 'dark'); }
 
   $('rm').textContent = AE.prefersReducedMotion() ? 'Oui' : 'Non';
