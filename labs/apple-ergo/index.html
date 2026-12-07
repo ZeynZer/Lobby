@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Ergo Apple · Lobby</title>
+<meta name="theme-color" content="#F2F2F7">
+<style>/*!
+ * apple-ergo · ergo.css
+ * Base visuelle iOS pour le web : couleurs système (clair/sombre), typo,
+ * matériaux (flou), zones sûres, réglages tactiles, composants de base.
+ * Préfixe des classes : .ae-
+ */
+
+/* ---------- Jetons ---------- */
+:root {
+  color-scheme: light dark;
+  --ae-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, system-ui, sans-serif;
+  --ae-font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, system-ui, sans-serif;
+  --ae-font-rounded: ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif;
+  --ae-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* Échelle typographique iOS (taille / interligne, en px ≈ pt) */
+  --ae-large-title: 700 34px/41px var(--ae-font-display);
+  --ae-title1: 700 28px/34px var(--ae-font-display);
+  --ae-title2: 700 22px/28px var(--ae-font-display);
+  --ae-title3: 600 20px/25px var(--ae-font-display);
+  --ae-headline: 600 17px/22px var(--ae-font);
+  --ae-body: 400 17px/22px var(--ae-font);
+  --ae-callout: 400 16px/21px var(--ae-font);
+  --ae-subhead: 400 15px/20px var(--ae-font);
+  --ae-footnote: 400 13px/18px var(--ae-font);
+  --ae-caption: 400 12px/16px var(--ae-font);
+
+  /* Couleurs système — clair */
+  --ae-blue: #007AFF; --ae-green: #34C759; --ae-red: #FF3B30; --ae-orange: #FF9500;
+  --ae-yellow: #FFCC00; --ae-pink: #FF2D55; --ae-purple: #AF52DE; --ae-teal: #30B0C7; --ae-indigo: #5856D6;
+  --ae-tint: var(--ae-blue);
+  --ae-label: #000; --ae-label-2: rgba(60,60,67,.6); --ae-label-3: rgba(60,60,67,.3);
+  --ae-separator: rgba(60,60,67,.29);
+  --ae-fill: rgba(120,120,128,.2); --ae-fill-2: rgba(120,120,128,.16); --ae-fill-3: rgba(118,118,128,.12);
+  --ae-bg: #F2F2F7; --ae-bg-2: #FFFFFF; --ae-bg-3: #F2F2F7;      /* groupé */
+  --ae-seg-thumb: #FFFFFF;
+  --ae-material: rgba(249,249,249,.78);
+  --ae-material-thick: rgba(249,249,249,.92);
+  --ae-shadow: 0 10px 30px rgba(0,0,0,.12), 0 1px 3px rgba(0,0,0,.08);
+
+  /* Géométrie */
+  --ae-radius-s: 10px; --ae-radius: 14px; --ae-radius-l: 22px; --ae-radius-sheet: 12px;
+  --ae-hit: 44px;            /* cible tactile minimale */
+  --ae-margin: 16px;         /* marge latérale standard (20 sur grands écrans) */
+  --ae-safe-t: env(safe-area-inset-top, 0px);
+  --ae-safe-b: env(safe-area-inset-bottom, 0px);
+  --ae-safe-l: env(safe-area-inset-left, 0px);
+  --ae-safe-r: env(safe-area-inset-right, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ae-blue: #0A84FF; --ae-green: #30D158; --ae-red: #FF453A; --ae-orange: #FF9F0A;
+    --ae-yellow: #FFD60A; --ae-pink: #FF375F; --ae-purple: #BF5AF2; --ae-teal: #40C8E0; --ae-indigo: #5E5CE6;
+    --ae-label: #fff; --ae-label-2: rgba(235,235,245,.6); --ae-label-3: rgba(235,235,245,.3);
+    --ae-separator: rgba(84,84,88,.6);
+    --ae-fill: rgba(120,120,128,.36); --ae-fill-2: rgba(120,120,128,.32); --ae-fill-3: rgba(118,118,128,.24);
+    --ae-bg: #000; --ae-bg-2: #1C1C1E; --ae-bg-3: #2C2C2E;
+    --ae-seg-thumb: #636366;
+    --ae-material: rgba(30,30,30,.72);
+    --ae-material-thick: rgba(30,30,30,.9);
+    --ae-shadow: 0 10px 30px rgba(0,0,0,.5);
+  }
+}
+:root[data-theme="dark"] {
+  --ae-blue: #0A84FF; --ae-green: #30D158; --ae-red: #FF453A; --ae-orange: #FF9F0A;
+  --ae-label: #fff; --ae-label-2: rgba(235,235,245,.6); --ae-label-3: rgba(235,235,245,.3);
+  --ae-separator: rgba(84,84,88,.6);
+  --ae-fill: rgba(120,120,128,.36); --ae-fill-2: rgba(120,120,128,.32); --ae-fill-3: rgba(118,118,128,.24);
+  --ae-bg: #000; --ae-bg-2: #1C1C1E; --ae-bg-3: #2C2C2E;
+  --ae-seg-thumb: #636366;
+  --ae-material: rgba(30,30,30,.72); --ae-material-thick: rgba(30,30,30,.9);
+  --ae-shadow: 0 10px 30px rgba(0,0,0,.5);
+}
+
+/* ---------- Socle ---------- */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body.ae, .ae-app {
+  margin: 0; font: var(--ae-body); color: var(--ae-label); background: var(--ae-bg);
+  -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;          /* pas de « pull to refresh » du navigateur */
+  letter-spacing: -0.01em;
+}
+.ae-app * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+.ae-app button, .ae-app [role="button"], .ae-app .ae-tab {
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  touch-action: manipulation;            /* supprime le délai double-tap */
+}
+.ae-scroll { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y; }
+
+/* ---------- Matériaux ---------- */
+.ae-material { background: var(--ae-material); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
+.ae-material-thick { background: var(--ae-material-thick); -webkit-backdrop-filter: saturate(180%) blur(30px); backdrop-filter: saturate(180%) blur(30px); }
+.ae-hairline-b { box-shadow: inset 0 -0.5px 0 var(--ae-separator); }
+.ae-hairline-t { box-shadow: inset 0 0.5px 0 var(--ae-separator); }
+
+/* ---------- Typo ---------- */
+.ae-large-title { font: var(--ae-large-title); letter-spacing: 0.01em; }
+.ae-title1 { font: var(--ae-title1); } .ae-title2 { font: var(--ae-title2); } .ae-title3 { font: var(--ae-title3); }
+.ae-headline { font: var(--ae-headline); } .ae-callout { font: var(--ae-callout); }
+.ae-subhead { font: var(--ae-subhead); } .ae-footnote { font: var(--ae-footnote); color: var(--ae-label-2); }
+.ae-caption { font: var(--ae-caption); color: var(--ae-label-2); }
+.ae-secondary { color: var(--ae-label-2); }
+
+/* ---------- Barre de navigation ---------- */
+.ae-navbar {
+  position: sticky; top: 0; z-index: 10;
+  padding: calc(var(--ae-safe-t) + 8px) calc(var(--ae-margin) + var(--ae-safe-r)) 8px calc(var(--ae-margin) + var(--ae-safe-l));
+  min-height: calc(44px + var(--ae-safe-t));
+  display: flex; align-items: center; justify-content: space-between;
+}
+.ae-navbar .ae-nav-title { font: var(--ae-headline); position: absolute; left: 50%; transform: translateX(-50%); }
+
+/* ---------- Boutons ---------- */
+.ae-btn {
+  appearance: none; border: 0; min-height: 50px; padding: 0 20px; border-radius: var(--ae-radius);
+  font: var(--ae-headline); color: #fff; background: var(--ae-tint); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+}
+.ae-btn.ae-tinted { background: color-mix(in srgb, var(--ae-tint) 15%, transparent); color: var(--ae-tint); }
+.ae-btn.ae-gray { background: var(--ae-fill-2); color: var(--ae-label); }
+.ae-btn.ae-plain { background: none; color: var(--ae-tint); min-height: var(--ae-hit); padding: 0 8px; font: var(--ae-body); }
+.ae-btn.ae-block { width: 100%; }
+.ae-btn:disabled { opacity: .35; }
+
+/* ---------- Listes groupées (Réglages) ---------- */
+.ae-section-header { font: var(--ae-footnote); color: var(--ae-label-2); text-transform: uppercase; margin: 24px calc(var(--ae-margin) + 16px) 6px; }
+.ae-list { margin: 0 var(--ae-margin); background: var(--ae-bg-2); border-radius: var(--ae-radius-s); overflow: hidden; }
+.ae-row {
+  display: flex; align-items: center; gap: 12px; min-height: var(--ae-hit);
+  padding: 11px 16px; position: relative; background: var(--ae-bg-2); width: 100%;
+  border: 0; text-align: left; font: var(--ae-body); color: var(--ae-label);
+}
+.ae-row + .ae-row::before { content: ""; position: absolute; top: 0; right: 0; left: 16px; height: .5px; background: var(--ae-separator); }
+.ae-row.ae-has-icon + .ae-row::before, .ae-row.ae-has-icon + .ae-row.ae-has-icon::before { left: 60px; }
+.ae-row .ae-icon { width: 30px; height: 30px; border-radius: 7px; display: grid; place-items: center; color: #fff; flex: none; font-size: 16px; }
+.ae-row .ae-detail { margin-left: auto; color: var(--ae-label-2); }
+.ae-row .ae-chevron { margin-left: auto; color: var(--ae-label-3); font-weight: 600; }
+.ae-row .ae-detail + .ae-chevron { margin-left: 6px; }
+.ae-row.ae-pressed, .ae-row:active { background: var(--ae-fill-3); }
+
+/* ---------- Barre d'onglets ---------- */
+.ae-tabbar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+  display: flex; justify-content: space-around;
+  padding: 6px var(--ae-safe-r) calc(var(--ae-safe-b) + 2px) var(--ae-safe-l);
+}
+.ae-tab { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 49px; justify-content: center;
+  font: 500 10px/12px var(--ae-font); color: var(--ae-label-2); background: none; border: 0; }
+.ae-tab[aria-selected="true"] { color: var(--ae-tint); }
+.ae-tab svg { width: 26px; height: 26px; }
+
+/* ---------- Feuille du bas ---------- */
+.ae-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.4); opacity: 0; pointer-events: none; z-index: 40; }
+.ae-sheet {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 41;
+  border-radius: var(--ae-radius-sheet) var(--ae-radius-sheet) 0 0; background: var(--ae-bg-2);
+  box-shadow: 0 -2px 20px rgba(0,0,0,.12); touch-action: none; -webkit-user-select: none; user-select: none; display: flex; flex-direction: column;
+  padding-bottom: var(--ae-safe-b); visibility: hidden;
+  max-width: 700px; margin: 0 auto;
+}
+.ae-grabber { width: 36px; height: 5px; border-radius: 3px; background: var(--ae-label-3); margin: 6px auto 0; flex: none; }
+.ae-sheet .ae-scroll { flex: 1; min-height: 0; }
+
+/* ---------- Pile de navigation ---------- */
+.ae-stack { position: fixed; inset: 0; overflow: hidden; }
+.ae-screen { position: absolute; inset: 0; background: var(--ae-bg); will-change: transform; }
+.ae-screen.ae-pushed { touch-action: pan-y; }
+
+/* ---------- Carrousel ---------- */
+.ae-carousel { overflow: hidden; touch-action: pan-y; padding: 0 var(--ae-margin); }
+.ae-carousel > .ae-track { display: flex; gap: 12px; }
+.ae-carousel .ae-slide { flex: 0 0 100%; }
+
+/* ---------- Divers ---------- */
+.ae-card { background: var(--ae-bg-2); border-radius: var(--ae-radius-l); box-shadow: var(--ae-shadow); }
+.ae-segmented { display: flex; background: var(--ae-fill-3); border-radius: 9px; padding: 2px; position: relative; }
+.ae-segmented button { flex: 1; border: 0; background: none; font: 500 13px/18px var(--ae-font); color: var(--ae-label); min-height: 32px; border-radius: 7px; position: relative; z-index: 1; }
+.ae-segmented .ae-thumb { position: absolute; top: 2px; bottom: 2px; left: 2px; border-radius: 7px; background: var(--ae-seg-thumb); box-shadow: 0 3px 8px rgba(0,0,0,.12), 0 3px 1px rgba(0,0,0,.04); will-change: transform; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ae-app *, .ae-app *::before, .ae-app *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
+.ae-navbar.ae-scrolled { background: var(--ae-material); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); box-shadow: inset 0 -0.5px 0 var(--ae-separator); }
+.ae-navbar .ae-nav-title { opacity: 0; }
+</style>
+<style>
+  html, body { height: 100%; overflow: hidden; }
+  .ae-screen > .ae-scroll { position: absolute; inset: 0; padding-bottom: calc(110px + var(--ae-safe-b)); }
+  .home-head { padding: 4px var(--ae-margin) 8px; }
+  .hero { height: 190px; border-radius: var(--ae-radius-l); padding: 20px; color: #fff; display: flex; flex-direction: column; justify-content: flex-end; }
+  .hero h3 { margin: 0; font: var(--ae-title2); }
+  .hero p { margin: 4px 0 0; font: var(--ae-subhead); opacity: .85; }
+  .dots { display: flex; gap: 6px; justify-content: center; margin: 10px 0 4px; }
+  .dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--ae-label-3); transition: background .2s; }
+  .dots i.on { background: var(--ae-label); }
+  .seg-wrap { padding: 8px var(--ae-margin) 0; }
+  .panel { padding: 12px var(--ae-margin) 0; }
+  .note { margin: 8px calc(var(--ae-margin) + 16px) 0; font: var(--ae-footnote); color: var(--ae-label-2); }
+  .cta { padding: 24px var(--ae-margin) 0; }
+  .detail-body { padding: 8px var(--ae-margin); }
+  .big-card { height: 240px; border-radius: var(--ae-radius-l); background: linear-gradient(135deg, #5E5CE6, #BF5AF2 60%, #FF375F); margin-bottom: 20px; }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 6px var(--ae-margin) 10px; }
+  .sheet-head h2 { margin: 0; font: var(--ae-title3); }
+  .close-x { width: 30px; height: 30px; border-radius: 50%; border: 0; background: var(--ae-fill-2); color: var(--ae-label-2); font: 600 15px var(--ae-font); display: grid; place-items: center; }
+  .close-x::after { content: ""; position: absolute; inset: -7px; } /* cible 44 px */
+  .close-x { position: relative; }
+  .tab-panel[hidden] { display: none; }
+</style>
+</head>
+<body class="ae">
+<div class="ae-app">
+  <div class="ae-stack" id="stack">
+
+    <!-- Écran racine -->
+    <section class="ae-screen" id="home">
+      <div class="ae-scroll" id="homeScroll">
+        <header class="ae-navbar" id="homeBar"><a class="ae-btn ae-plain" href="../../#/claude" style="padding-left:0;text-decoration:none">‹ Lobby</a><span class="ae-nav-title" id="smallTitle">Ergo Apple</span><button class="ae-btn ae-plain" id="themeBtn" aria-label="Changer de thème">Thème</button></header>
+        <div class="home-head"><h1 class="ae-large-title" id="largeTitle" style="margin:0">Ergo Apple</h1></div>
+
+        <div class="tab-panel" data-tab="0">
+          <div class="ae-carousel" id="carousel">
+            <div class="ae-track">
+              <div class="ae-slide"><div class="hero" style="background:linear-gradient(135deg,#0A84FF,#5E5CE6)"><h3>Glisse-moi</h3><p>Un lancer = une page. Les bords sont élastiques.</p></div></div>
+              <div class="ae-slide"><div class="hero" style="background:linear-gradient(135deg,#30D158,#30B0C7)"><h3>Interromps-moi</h3><p>Pose le doigt pendant l'animation : elle s'arrête net.</p></div></div>
+              <div class="ae-slide"><div class="hero" style="background:linear-gradient(135deg,#FF9F0A,#FF375F)"><h3>Sens le ressort</h3><p>La vitesse de ton doigt est transmise à l'animation.</p></div></div>
+            </div>
+          </div>
+          <div class="dots" id="dots"><i class="on"></i><i></i><i></i></div>
+
+          <div class="seg-wrap">
+            <div class="ae-segmented" id="seg"><button>Gestes</button><button>Visuel</button><button>Haptique</button></div>
+          </div>
+          <p class="note" id="segNote">Le curseur se tape ou se fait glisser.</p>
+
+          <div class="ae-section-header">Composants</div>
+          <div class="ae-list">
+            <button class="ae-row ae-has-icon" id="openSheet"><span class="ae-icon" style="background:var(--ae-blue)">▤</span>Feuille du bas<span class="ae-chevron">›</span></button>
+            <button class="ae-row ae-has-icon" id="openDetail"><span class="ae-icon" style="background:var(--ae-purple)">→</span>Page avec retour par le bord<span class="ae-chevron">›</span></button>
+            <a class="ae-row ae-has-icon" href="apple-ergo.skill" download style="text-decoration:none"><span class="ae-icon" style="background:var(--ae-orange)">↓</span>Télécharger le skill<span class="ae-detail">.skill</span></a>
+            <button class="ae-row ae-has-icon" id="hapticBtn"><span class="ae-icon" style="background:var(--ae-green)">✓</span>Tester l'haptique<span class="ae-detail" id="hapticState"></span></button>
+          </div>
+          <p class="note">Sur iPhone, l'haptique web passe par une astuce iOS 18+ et peut ne pas vibrer. Sur Android, elle utilise la vibration.</p>
+
+          <div class="cta"><button class="ae-btn ae-block" id="ctaBtn">Bouton principal</button></div>
+          <div class="cta" style="padding-top:12px"><button class="ae-btn ae-block ae-tinted" id="cta2">Bouton secondaire</button></div>
+        </div>
+
+        <div class="tab-panel" data-tab="1" hidden>
+          <div class="ae-section-header">Réglages</div>
+          <div class="ae-list">
+            <div class="ae-row">Mode sombre<span class="ae-detail">Système</span></div>
+            <div class="ae-row">Taille du texte<span class="ae-detail">Par défaut</span></div>
+            <div class="ae-row">Animations réduites<span class="ae-detail" id="rm"></span></div>
+          </div>
+          <p class="note">Les ressorts deviennent instantanés si « Réduire les animations » est activé.</p>
+        </div>
+        <div class="tab-panel" data-tab="2" hidden>
+          <div class="ae-section-header">Profil</div>
+          <div class="ae-list"><div class="ae-row">Zeyn<span class="ae-detail">Démo</span></div></div>
+        </div>
+      </div>
+
+      <nav class="ae-tabbar ae-material ae-hairline-t" role="tablist" id="tabbar">
+        <button class="ae-tab" role="tab" aria-selected="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.2 3 10.4V21h6.5v-6h5v6H21V10.4z"/></svg>Accueil</button>
+        <button class="ae-tab" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Réglages</button>
+        <button class="ae-tab" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 21c.8-4.4 4.3-7 8.5-7s7.7 2.6 8.5 7z"/></svg>Profil</button>
+      </nav>
+    </section>
+
+    <!-- Écran poussé -->
+    <section class="ae-screen ae-pushed" id="detail" style="display:none">
+      <div class="ae-scroll">
+        <header class="ae-navbar ae-material ae-hairline-b"><button class="ae-btn ae-plain" id="backBtn" style="padding-left:0">‹ Retour</button><span class="ae-nav-title" style="opacity:1">Détail</span><span></span></header>
+        <div class="detail-body">
+          <div class="big-card"></div>
+          <h2 class="ae-title2" style="margin:0 0 8px">Glisse depuis le bord gauche</h2>
+          <p class="ae-secondary" style="margin:0 0 16px">La page suit ton doigt, l'écran du dessous glisse en parallaxe. Lâche avant la moitié : elle revient. Un petit lancer suffit à valider.</p>
+          <p class="ae-secondary" style="margin:0">Sur Safari dans un onglet, le geste « retour » du navigateur peut passer devant. Ajoutée à l'écran d'accueil, la démo garde le geste pour elle.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Feuille -->
+  <div class="ae-backdrop" id="backdrop"></div>
+  <div class="ae-sheet" id="sheet" role="dialog" aria-label="Feuille">
+    <div class="ae-grabber"></div>
+    <div class="sheet-head"><h2>Options</h2><button class="close-x" id="closeSheet" aria-label="Fermer">✕</button></div>
+    <div class="ae-scroll" id="sheetScroll">
+      <div class="ae-list" id="sheetList"></div>
+      <p class="note">Tire la poignée : deux crans (moyen / grand). Lance vers le bas pour fermer. Au-dessus du grand cran, ça résiste.</p>
+      <div style="height:24px"></div>
+    </div>
+  </div>
+</div>
+
+<script>/*!
+ * apple-ergo · spring.js
+ * Moteur physique « à la Apple » : ressorts paramétrés par durée + rebond,
+ * suivi de vitesse du doigt, projection d'inertie, élastique (rubber band).
+ * Aucune dépendance. Expose window.AppleErgo (et module.exports si dispo).
+ */
+(function (root) {
+  'use strict';
+  var AE = root.AppleErgo = root.AppleErgo || {};
+
+  var reduceMotion = false;
+  try {
+    var mq = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)');
+    if (mq) { reduceMotion = mq.matches; mq.addEventListener && mq.addEventListener('change', function (e) { reduceMotion = e.matches; }); }
+  } catch (e) {}
+  AE.prefersReducedMotion = function () { return reduceMotion; };
+
+  /* ---------- Presets (mêmes intentions que SwiftUI) ---------- */
+  AE.SPRINGS = {
+    smooth:   { duration: 0.50, bounce: 0.00 }, // défaut iOS : aucune oscillation
+    snappy:   { duration: 0.35, bounce: 0.15 }, // réponses rapides (boutons, toggles)
+    bouncy:   { duration: 0.50, bounce: 0.30 }, // ludique (jeu, récompense)
+    sheet:    { duration: 0.45, bounce: 0.00 }, // feuilles du bas, navigation
+    press:    { duration: 0.25, bounce: 0.00 }, // retour tactile d'appui
+    release:  { duration: 0.40, bounce: 0.25 }  // relâchement d'un bouton
+  };
+
+  /* duration/bounce -> raideur/amortissement (masse = 1), formule SwiftUI */
+  function params(o) {
+    o = o || AE.SPRINGS.smooth;
+    var d = Math.max(0.05, o.duration == null ? 0.5 : o.duration);
+    var b = Math.max(-1, Math.min(0.95, o.bounce == null ? 0 : o.bounce));
+    var k = Math.pow(2 * Math.PI / d, 2);
+    var c = b >= 0 ? 4 * Math.PI * (1 - b) / d : 4 * Math.PI / (d * (1 + b));
+    return { k: k, c: c };
+  }
+  AE.springParams = params;
+
+  /**
+   * Anime une valeur scalaire avec un ressort.
+   * opts: { from, to, velocity (unités/s), duration, bounce, onUpdate(v), onComplete(), restDelta }
+   * Retourne { stop() -> {value, velocity}, value(), velocity(), retarget(to) }
+   * Interruptible : stop() rend la valeur et la vitesse courantes pour qu'un
+   * geste reprenne exactement là où en est l'animation.
+   */
+  AE.spring = function (opts) {
+    var p = params(opts);
+    var x = opts.from, v = opts.velocity || 0, target = opts.to;
+    var rest = opts.restDelta || 0.01;
+    var raf = 0, last = 0, done = false;
+
+    if (reduceMotion && !opts.ignoreReducedMotion) {
+      x = target; v = 0;
+      opts.onUpdate && opts.onUpdate(x);
+      opts.onComplete && opts.onComplete();
+      done = true;
+      return ctrl();
+    }
+
+    function step(now) {
+      if (!last) last = now;
+      var dt = Math.min(0.064, (now - last) / 1000); last = now;
+      // sous-pas fixes de 1/240 s : stable même à 120 Hz ou en cas de saccade
+      var n = Math.max(1, Math.ceil(dt / (1 / 240))), h = dt / n;
+      for (var i = 0; i < n; i++) {
+        var a = -p.k * (x - target) - p.c * v; // semi-implicite d'Euler
+        v += a * h; x += v * h;
+      }
+      if (Math.abs(v) < rest * 10 && Math.abs(x - target) < rest) {
+        x = target; v = 0; done = true;
+        opts.onUpdate && opts.onUpdate(x);
+        opts.onComplete && opts.onComplete();
+        return;
+      }
+      opts.onUpdate && opts.onUpdate(x);
+      raf = requestAnimationFrame(step);
+    }
+    raf = requestAnimationFrame(step);
+
+    function ctrl() {
+      return {
+        stop: function () { cancelAnimationFrame(raf); done = true; return { value: x, velocity: v }; },
+        value: function () { return x; },
+        velocity: function () { return v; },
+        isDone: function () { return done; },
+        retarget: function (t) { target = t; if (done) { done = false; last = 0; raf = requestAnimationFrame(step); } }
+      };
+    }
+    return ctrl();
+  };
+
+  /* Promesse pratique */
+  AE.springTo = function (opts) {
+    return new Promise(function (res) {
+      var on = opts.onComplete; opts.onComplete = function () { on && on(); res(); };
+      AE.spring(opts);
+    });
+  };
+
+  /**
+   * Suivi de vitesse : garde ~100 ms d'échantillons et calcule la pente
+   * (moindres carrés), comme UIKit. Unités : px/s.
+   */
+  AE.VelocityTracker = function (windowMs) {
+    var win = windowMs || 100, pts = [];
+    return {
+      reset: function () { pts = []; },
+      add: function (value, t) {
+        t = t == null ? performance.now() : t;
+        pts.push({ v: value, t: t });
+        while (pts.length > 2 && t - pts[0].t > win) pts.shift();
+      },
+      velocity: function () {
+        if (pts.length < 2) return 0;
+        var last = pts[pts.length - 1];
+        if (performance.now() - last.t > 80) return 0; // doigt immobile avant le lâcher
+        var n = pts.length, st = 0, sv = 0, stt = 0, stv = 0, t0 = pts[0].t;
+        for (var i = 0; i < n; i++) {
+          var t = (pts[i].t - t0) / 1000; st += t; sv += pts[i].v; stt += t * t; stv += t * pts[i].v;
+        }
+        var den = n * stt - st * st;
+        return den === 0 ? 0 : (n * stv - st * sv) / den;
+      }
+    };
+  };
+
+  /**
+   * Projection : où le mouvement s'arrêterait avec l'inertie d'un UIScrollView.
+   * rate 0.998 = normal, 0.99 = rapide.
+   */
+  AE.project = function (velocity, rate) {
+    rate = rate || 0.998;
+    return (velocity / 1000) * rate / (1 - rate);
+  };
+
+  /** Élastique iOS : offset réel -> offset affiché. dim = taille du conteneur. */
+  AE.rubberband = function (offset, dim, c) {
+    c = c || 0.55;
+    var s = offset < 0 ? -1 : 1, x = Math.abs(offset);
+    return s * (1 - 1 / ((x * c) / dim + 1)) * dim;
+  };
+
+  /** Point le plus proche dans une liste (pour les crans / detents). */
+  AE.nearest = function (value, points) {
+    var best = points[0];
+    for (var i = 1; i < points.length; i++) if (Math.abs(points[i] - value) < Math.abs(best - value)) best = points[i];
+    return best;
+  };
+
+  AE.clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
+  AE.lerp = function (a, b, t) { return a + (b - a) * t; };
+  AE.progress = function (v, a, b) { return (v - a) / (b - a); };
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = AE;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>/*!
+ * apple-ergo · haptics.js
+ * Retour haptique best-effort pour le web.
+ *  - Android / Chrome : navigator.vibrate (motifs courts calibrés).
+ *  - iOS Safari 18+ : astuce du <input type="checkbox" switch> — basculer un
+ *    interrupteur natif déclenche le « tick » du Taptic Engine. Ne fonctionne
+ *    QUE pendant un geste utilisateur (pointerup / click / touchend) et n'est
+ *    pas garanti par Apple : toujours traiter l'haptique comme un bonus.
+ *  - Sinon : ne fait rien, sans erreur.
+ */
+(function (root) {
+  'use strict';
+  var AE = root.AppleErgo = root.AppleErgo || {};
+
+  var PATTERNS = {
+    selection: [6],          // passage d'un cran, sélection dans une liste
+    light:     [10],         // petit impact
+    medium:    [18],
+    heavy:     [28],
+    rigid:     [12],
+    soft:      [8],
+    success:   [10, 60, 18],
+    warning:   [18, 80, 18],
+    error:     [20, 50, 20, 50, 30]
+  };
+
+  var canVibrate = typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
+  var isIOS = typeof navigator !== 'undefined' &&
+    (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+
+  var label = null;
+  function iosSwitch() {
+    if (!label) {
+      label = document.createElement('label');
+      label.setAttribute('aria-hidden', 'true');
+      label.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none';
+      var input = document.createElement('input');
+      input.type = 'checkbox';
+      input.setAttribute('switch', '');
+      input.tabIndex = -1;
+      label.appendChild(input);
+      document.body.appendChild(label);
+    }
+    label.click();
+  }
+
+  var enabled = true, lastAt = 0;
+  AE.haptics = {
+    enable: function (on) { enabled = on !== false; },
+    /** type: selection | light | medium | heavy | rigid | soft | success | warning | error */
+    fire: function (type) {
+      if (!enabled) return;
+      var now = performance.now();
+      if (now - lastAt < 35) return; // pas de « mitraillette »
+      lastAt = now;
+      try {
+        if (canVibrate && !isIOS) { navigator.vibrate(PATTERNS[type] || PATTERNS.light); return; }
+        if (isIOS) {
+          iosSwitch();
+          if (type === 'success' || type === 'warning' || type === 'error') setTimeout(iosSwitch, 90);
+        }
+      } catch (e) {}
+    },
+    supported: function () { return canVibrate || isIOS; }
+  };
+  AE.haptic = AE.haptics.fire;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>/*!
+ * apple-ergo · gestures.js  (nécessite spring.js ; haptics.js optionnel)
+ * Composants gestuels iOS pour le web :
+ *   AE.drag()           geste générique : seuil, verrou de direction, vitesse
+ *   AE.pressable()      appui qui « s'enfonce » et rebondit
+ *   AE.bottomSheet()    feuille du bas à crans (detents), lancer pour fermer
+ *   AE.edgeSwipeBack()  retour par glissement depuis le bord gauche
+ *   AE.snapCarousel()   carrousel paginé avec élastique aux extrémités
+ * Règles communes : suivi 1:1, uniquement transform/opacity, interruptible,
+ * la vitesse du lâcher est transmise au ressort.
+ */
+(function (root) {
+  'use strict';
+  var AE = root.AppleErgo;
+  if (!AE || !AE.spring) throw new Error('apple-ergo: charge spring.js avant gestures.js');
+  var hap = function (t) { AE.haptic && AE.haptic(t); };
+
+  /* ------------------------------------------------------------------ */
+  /* Geste générique                                                     */
+  /* ------------------------------------------------------------------ */
+  /**
+   * opts: {
+   *   axis: 'x' | 'y' | 'both'  (verrou de direction ; défaut 'both')
+   *   threshold: px avant de démarrer (défaut 6)
+   *   canStart(e) -> bool       (filtrer la zone de départ)
+   *   onDown(e)                 (doigt posé : idéal pour stopper une animation)
+   *   onStart(e), onMove({dx, dy, e}), onEnd({dx, dy, vx, vy, e}), onCancel()
+   * }
+   * Pense au CSS : touch-action: pan-y sur un élément à geste horizontal,
+   * pan-x pour un geste vertical, none si l'élément gère tout.
+   */
+  AE.drag = function (el, opts) {
+    var axis = opts.axis || 'both', th = opts.threshold == null ? 6 : opts.threshold;
+    var id = null, sx = 0, sy = 0, active = false, dead = false;
+    var tx = AE.VelocityTracker(), ty = AE.VelocityTracker();
+
+    function down(e) {
+      if (id !== null || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      if (opts.canStart && !opts.canStart(e)) return;
+      id = e.pointerId; sx = e.clientX; sy = e.clientY; active = false; dead = false;
+      // souris : empêcher la sélection de texte / le glisser-déposer natif qui annule le geste
+      if (e.pointerType === 'mouse' && !e.target.closest('input,textarea,select,[contenteditable]')) e.preventDefault();
+      tx.reset(); ty.reset(); tx.add(sx, e.timeStamp); ty.add(sy, e.timeStamp);
+      // suivre le doigt sur toute la fenêtre : le premier mouvement peut sortir de l'élément
+      root.addEventListener('pointermove', move, { passive: false });
+      root.addEventListener('pointerup', up);
+      root.addEventListener('pointercancel', cancel);
+      opts.onDown && opts.onDown(e);
+    }
+    function detach() {
+      root.removeEventListener('pointermove', move);
+      root.removeEventListener('pointerup', up);
+      root.removeEventListener('pointercancel', cancel);
+    }
+    function move(e) {
+      if (e.pointerId !== id || dead) return;
+      var dx = e.clientX - sx, dy = e.clientY - sy;
+      tx.add(e.clientX, e.timeStamp); ty.add(e.clientY, e.timeStamp);
+      if (!active) {
+        if (Math.abs(dx) < th && Math.abs(dy) < th) return;
+        var horiz = Math.abs(dx) > Math.abs(dy);
+        if ((axis === 'x' && !horiz) || (axis === 'y' && horiz)) { dead = true; return; }
+        active = true;
+        try { el.setPointerCapture(id); } catch (err) {}
+        // repartir du point courant évite le « saut » du seuil
+        sx = e.clientX; sy = e.clientY;
+        opts.onStart && opts.onStart(e);
+        dx = 0; dy = 0;
+      }
+      if (e.cancelable) e.preventDefault();
+      opts.onMove && opts.onMove({ dx: dx, dy: dy, e: e });
+    }
+    function up(e) {
+      if (e.pointerId !== id) return;
+      detach();
+      var wasActive = active; id = null; active = false;
+      if (!wasActive) return;
+      try { el.releasePointerCapture(e.pointerId); } catch (err) {}
+      opts.onEnd && opts.onEnd({ dx: e.clientX - sx, dy: e.clientY - sy, vx: tx.velocity(), vy: ty.velocity(), e: e });
+    }
+    function cancel(e) {
+      if (e.pointerId !== id) return;
+      detach();
+      var wasActive = active; id = null; active = false;
+      if (wasActive) opts.onCancel ? opts.onCancel() : opts.onEnd && opts.onEnd({ dx: 0, dy: 0, vx: 0, vy: 0, e: e });
+    }
+    el.addEventListener('pointerdown', down);
+    // un clic qui suit un vrai glissement ne doit pas déclencher d'action
+    el.addEventListener('click', function (e) { if (el.__aeJustDragged) { e.stopPropagation(); e.preventDefault(); } }, true);
+    return {
+      destroy: function () {
+        el.removeEventListener('pointerdown', down); detach();
+      }
+    };
+  };
+
+  function markDragged(el) { el.__aeJustDragged = true; setTimeout(function () { el.__aeJustDragged = false; }, 0); }
+
+  /* ------------------------------------------------------------------ */
+  /* Appui                                                               */
+  /* ------------------------------------------------------------------ */
+  /** opts: { scale: 0.96, haptic: 'light' | null, dim: 0.85 } */
+  AE.pressable = function (el, opts) {
+    opts = opts || {};
+    var scale = opts.scale || 0.96, dim = opts.dim == null ? 1 : opts.dim, anim = null, s = 1;
+    var hapticType = opts.haptic === undefined ? 'light' : opts.haptic;
+    var id = null, x0 = 0, y0 = 0;
+    function set(v) { s = v; el.style.transform = 'scale(' + v + ')'; el.style.opacity = dim === 1 ? '' : String(1 - (1 - dim) * ((1 - v) / (1 - scale))); }
+    function go(to, cfg, vel) { anim && anim.stop(); anim = AE.spring({ from: s, to: to, velocity: vel || 0, duration: cfg.duration, bounce: cfg.bounce, onUpdate: set, restDelta: 0.0005 }); }
+    el.addEventListener('pointerdown', function (e) {
+      id = e.pointerId; x0 = e.clientX; y0 = e.clientY;
+      go(scale, AE.SPRINGS.press); // réaction immédiate, avant même le relâchement
+    });
+    el.addEventListener('pointermove', function (e) {
+      if (e.pointerId !== id) return;
+      if (Math.hypot(e.clientX - x0, e.clientY - y0) > 12) { id = null; go(1, AE.SPRINGS.release); }
+    });
+    function end(e) { if (e.pointerId !== id) return; id = null; go(1, AE.SPRINGS.release); }
+    el.addEventListener('pointerup', function (e) { if (e.pointerId === id && hapticType) hap(hapticType); end(e); });
+    el.addEventListener('pointercancel', end);
+    el.addEventListener('pointerleave', end);
+    el.style.willChange = 'transform';
+  };
+
+  /* ------------------------------------------------------------------ */
+  /* Feuille du bas                                                      */
+  /* ------------------------------------------------------------------ */
+  /**
+   * sheet : élément position:fixed; bottom:0; height = plus grand cran.
+   * opts: {
+   *   detents: [0.45, 0.92]   fractions de la hauteur d'écran (croissantes)
+   *   handle: sélecteur de la zone de saisie (défaut : toute la feuille hors .ae-scroll)
+   *   backdrop: élément d'assombrissement (optionnel)
+   *   dismissible: true
+   *   onChange(index), onDismiss()
+   * }
+   * Le contenu défilant doit porter la classe .ae-scroll (défilement natif).
+   */
+  AE.bottomSheet = function (sheet, opts) {
+    opts = opts || {};
+    var fr = opts.detents || [0.5, 0.92];
+    var dismissible = opts.dismissible !== false;
+    var backdrop = opts.backdrop || null;
+    var h = 0, anim = null, startH = 0, current = -1;
+    function vh() { return root.innerHeight; }
+    function det() { return fr.map(function (f) { return Math.round(f * vh()); }); }
+    function maxH() { var d = det(); return d[d.length - 1]; }
+
+    sheet.style.height = maxH() + 'px';
+    sheet.style.willChange = 'transform';
+    function render(v) {
+      h = v;
+      var m = maxH(), shown = v > m ? m + AE.rubberband(v - m, vh() * 0.5) : v;
+      sheet.style.transform = 'translate3d(0,' + (m - shown) + 'px,0)';
+      if (backdrop) {
+        var first = det()[0];
+        var o = AE.clamp(v / first, 0, 1);
+        backdrop.style.opacity = String(o);
+        backdrop.style.pointerEvents = v > 1 ? 'auto' : 'none';
+      }
+      sheet.style.visibility = v <= 0.5 ? 'hidden' : 'visible';
+    }
+    render(0);
+
+    function animateTo(target, velocity, cfg) {
+      anim && anim.stop();
+      cfg = cfg || AE.SPRINGS.sheet;
+      anim = AE.spring({
+        from: h, to: target, velocity: velocity || 0, duration: cfg.duration, bounce: cfg.bounce,
+        onUpdate: render, restDelta: 0.3,
+        onComplete: function () { if (target === 0) { opts.onDismiss && opts.onDismiss(); } }
+      });
+    }
+    function setIndex(i) { if (i !== current) { current = i; opts.onChange && opts.onChange(i); } }
+
+    AE.drag(sheet, {
+      axis: 'y',
+      canStart: function (e) {
+        if (opts.handle) return !!e.target.closest(opts.handle);
+        return !e.target.closest('.ae-scroll');
+      },
+      onDown: function () { if (anim) { var st = anim.stop(); h = st.value; render(h); } },
+      onStart: function () { startH = h; },
+      onMove: function (g) {
+        var v = startH - g.dy;
+        var low = dismissible ? 0 : det()[0];
+        if (v < low) v = low - AE.rubberband(low - v, vh() * 0.3); // sous le plus petit cran : élastique
+        render(Math.max(0, v));
+      },
+      onEnd: function (g) {
+        markDragged(sheet);
+        var vel = -g.vy; // vers le haut = positif
+        var projected = h + AE.project(vel, 0.99);
+        var targets = det().slice(); if (dismissible) targets.unshift(0);
+        var target = AE.nearest(projected, targets);
+        // un lancer net vers le bas ferme même si la projection hésite
+        if (dismissible && vel < -1400) target = 0;
+        var idx = det().indexOf(target);
+        if (target !== startH) hap(target === 0 ? 'soft' : 'selection');
+        setIndex(idx);
+        animateTo(target, vel);
+      }
+    });
+    if (backdrop) backdrop.addEventListener('click', function () { if (dismissible) api.close(); });
+    root.addEventListener('resize', function () { sheet.style.height = maxH() + 'px'; if (current >= 0) render(det()[current]); });
+
+    var api = {
+      open: function (i) { i = i == null ? 0 : i; setIndex(i); animateTo(det()[i], 0); },
+      snapTo: function (i) { api.open(i); },
+      close: function () { setIndex(-1); animateTo(0, 0); },
+      index: function () { return current; }
+    };
+    return api;
+  };
+
+  /* ------------------------------------------------------------------ */
+  /* Retour par le bord                                                  */
+  /* ------------------------------------------------------------------ */
+  /**
+   * page : écran du dessus (position absolute, plein écran)
+   * opts: { under: écran du dessous, edge: 28, onBack(), onCancel() }
+   * Le dessous glisse en parallaxe (-30 %) et s'éclaircit, comme UINavigationController.
+   */
+  AE.edgeSwipeBack = function (page, opts) {
+    opts = opts || {};
+    var edge = opts.edge || 28, under = opts.under || null, x = 0, anim = null;
+    function W() { return page.getBoundingClientRect().width || root.innerWidth; }
+    function render(v) {
+      x = v; var w = W(), p = AE.clamp(v / w, 0, 1);
+      page.style.transform = 'translate3d(' + Math.max(0, v) + 'px,0,0)';
+      page.style.boxShadow = p > 0 && p < 1 ? '-8px 0 24px rgba(0,0,0,' + (0.18 * (1 - p)) + ')' : '';
+      if (under) {
+        under.style.transform = 'translate3d(' + (-0.3 * w * (1 - p)) + 'px,0,0)';
+        under.style.filter = 'brightness(' + (0.9 + 0.1 * p) + ')';
+      }
+    }
+    var api = {
+      /** Pousse la page (animation d'entrée). */
+      push: function () { anim && anim.stop(); render(W()); anim = AE.spring({ from: W(), to: 0, duration: 0.45, bounce: 0, onUpdate: render }); },
+      pop: function (vel) {
+        anim && anim.stop();
+        anim = AE.spring({ from: x, to: W(), velocity: vel || 0, duration: 0.4, bounce: 0, onUpdate: render, restDelta: 0.5,
+          onComplete: function () { opts.onBack && opts.onBack(); } });
+      }
+    };
+    AE.drag(page, {
+      axis: 'x',
+      canStart: function (e) { return e.clientX - page.getBoundingClientRect().left <= edge || x > 0.5; },
+      onDown: function () { if (anim && !anim.isDone()) { var s = anim.stop(); x = s.value; } },
+      onStart: function () { page.__sx = x; },
+      onMove: function (g) { var v = page.__sx + g.dx; render(Math.max(0, v)); },
+      onEnd: function (g) {
+        markDragged(page);
+        var projected = x + AE.project(g.vx, 0.99);
+        if (projected > W() / 2 && g.vx > -200) { hap('light'); api.pop(g.vx); }
+        else { anim = AE.spring({ from: x, to: 0, velocity: g.vx, duration: 0.4, bounce: 0, onUpdate: render, onComplete: opts.onCancel }); }
+      }
+    });
+    return api;
+  };
+
+  /* ------------------------------------------------------------------ */
+  /* Carrousel paginé                                                    */
+  /* ------------------------------------------------------------------ */
+  /**
+   * viewport > track > .slide…  (overflow:hidden sur viewport)
+   * opts: { gap: 12, onIndex(i) }
+   * Comme le paging d'iOS : un lancer avance d'une seule page à la fois.
+   */
+  AE.snapCarousel = function (viewport, opts) {
+    opts = opts || {};
+    var track = viewport.firstElementChild, gap = opts.gap == null ? 12 : opts.gap;
+    var x = 0, index = 0, anim = null, startX = 0, startIndex = 0;
+    track.style.willChange = 'transform';
+    function pageW() { var s = track.children[0]; return (s ? s.getBoundingClientRect().width : viewport.clientWidth) + gap; }
+    function count() { return track.children.length; }
+    function minX() { return -(count() - 1) * pageW(); }
+    function render(v) {
+      x = v; var shown = v;
+      if (v > 0) shown = AE.rubberband(v, viewport.clientWidth);
+      else if (v < minX()) shown = minX() - AE.rubberband(minX() - v, viewport.clientWidth);
+      track.style.transform = 'translate3d(' + shown + 'px,0,0)';
+    }
+    function goTo(i, vel) {
+      i = AE.clamp(i, 0, count() - 1);
+      if (i !== index) { index = i; hap('selection'); opts.onIndex && opts.onIndex(i); }
+      anim && anim.stop();
+      anim = AE.spring({ from: x, to: -i * pageW(), velocity: vel || 0, duration: 0.45, bounce: 0, onUpdate: render, restDelta: 0.3 });
+    }
+    AE.drag(viewport, {
+      axis: 'x',
+      onDown: function () { if (anim) { var s = anim.stop(); x = s.value; } },
+      onStart: function () { startX = x; startIndex = Math.round(-x / pageW()); },
+      onMove: function (g) { render(startX + g.dx); },
+      onEnd: function (g) {
+        markDragged(viewport);
+        var projected = x + AE.project(g.vx, 0.99);
+        var target = Math.round(-projected / pageW());
+        target = AE.clamp(target, startIndex - 1, startIndex + 1); // une page max par lancer
+        goTo(target, g.vx);
+      }
+    });
+    root.addEventListener('resize', function () { render(-index * pageW()); });
+    return { goTo: function (i) { goTo(i, 0); }, index: function () { return index; } };
+  };
+  /* ------------------------------------------------------------------ */
+  /* Contrôle segmenté                                                   */
+  /* ------------------------------------------------------------------ */
+  /** root : .ae-segmented contenant des <button> ; opts: { onChange(i), index } */
+  AE.segmented = function (seg, opts) {
+    opts = opts || {};
+    var btns = Array.prototype.slice.call(seg.querySelectorAll('button'));
+    var thumb = seg.querySelector('.ae-thumb');
+    if (!thumb) { thumb = document.createElement('div'); thumb.className = 'ae-thumb'; seg.insertBefore(thumb, seg.firstChild); }
+    var index = opts.index || 0, x = 0, anim = null;
+    function w() { return (seg.clientWidth - 4) / btns.length; }
+    function render(v) { x = v; thumb.style.width = w() + 'px'; thumb.style.transform = 'translate3d(' + v + 'px,0,0)'; }
+    function select(i, animate) {
+      if (i !== index) { hap('selection'); index = i; opts.onChange && opts.onChange(i); }
+      btns.forEach(function (b, j) { b.setAttribute('aria-selected', j === i ? 'true' : 'false'); b.style.fontWeight = j === i ? '600' : ''; });
+      anim && anim.stop();
+      if (!animate) return render(i * w());
+      anim = AE.spring({ from: x, to: i * w(), duration: 0.35, bounce: 0.1, onUpdate: render, restDelta: 0.2 });
+    }
+    btns.forEach(function (b, i) { b.addEventListener('click', function () { select(i, true); }); });
+    // on peut aussi faire glisser le curseur
+    var sx = 0;
+    AE.drag(seg, {
+      axis: 'x',
+      onDown: function () { anim && anim.stop(); },
+      onStart: function () { sx = x; },
+      onMove: function (g) { render(AE.clamp(sx + g.dx, 0, (btns.length - 1) * w())); },
+      onEnd: function () { markDragged(seg); select(Math.round(x / w()), true); }
+    });
+    root.addEventListener('resize', function () { render(index * w()); });
+    select(index, false);
+    return { select: function (i) { select(i, true); }, index: function () { return index; } };
+  };
+
+  /* ------------------------------------------------------------------ */
+  /* Grand titre qui se replie dans la barre                             */
+  /* ------------------------------------------------------------------ */
+  /**
+   * scroller : zone défilante ; large : le grand titre ; small : le titre de barre ;
+   * bar : la barre (reçoit .ae-scrolled pour afficher matériau + filet).
+   * Lié directement au défilement (pas d'animation), comme iOS.
+   */
+  AE.largeTitle = function (scroller, large, small, bar) {
+    function update() {
+      var y = scroller === root ? root.scrollY : scroller.scrollTop;
+      var h = large.offsetHeight || 41;
+      var p = AE.clamp(y / h, 0, 1);
+      large.style.opacity = String(1 - p);
+      if (y < 0) { var s = 1 + Math.min(0.12, -y / 600); large.style.transformOrigin = 'left center'; large.style.transform = 'scale(' + s + ')'; }
+      else large.style.transform = '';
+      small.style.opacity = p >= 1 ? '1' : '0';
+      small.style.transition = 'opacity .2s';
+      if (bar) bar.classList.toggle('ae-scrolled', y > 2);
+    }
+    (scroller === root ? root : scroller).addEventListener('scroll', update, { passive: true });
+    update();
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+(function () {
+  var AE = window.AppleErgo, $ = function (id) { return document.getElementById(id); };
+
+  // Appui sur tous les contrôles
+  document.querySelectorAll('.ae-btn, .ae-tab, .close-x').forEach(function (b) { AE.pressable(b, { haptic: b.classList.contains('ae-btn') && !b.classList.contains('ae-plain') ? 'light' : null }); });
+  document.querySelectorAll('.ae-row').forEach(function (r) { AE.pressable(r, { scale: 0.985, haptic: null }); });
+
+  // Grand titre
+  AE.largeTitle($('homeScroll'), $('largeTitle'), $('smallTitle'), $('homeBar'));
+
+  // Carrousel
+  var dots = $('dots').children;
+  AE.snapCarousel($('carousel'), { onIndex: function (i) { for (var k = 0; k < dots.length; k++) dots[k].className = k === i ? 'on' : ''; } });
+
+  // Segmenté
+  var notes = ['Le curseur se tape ou se fait glisser.', 'Typo système, cibles 44 px, une seule couleur d’accent.', 'Un tick à chaque changement de segment.'];
+  AE.segmented($('seg'), { onChange: function (i) { $('segNote').textContent = notes[i]; } });
+
+  // Feuille
+  var list = $('sheetList');
+  ['Partager', 'Copier le lien', 'Ajouter aux favoris', 'Dupliquer', 'Renommer', 'Déplacer', 'Archiver', 'Exporter', 'Infos', 'Imprimer', 'Signaler'].forEach(function (t) {
+    var r = document.createElement('button'); r.className = 'ae-row'; r.textContent = t; AE.pressable(r, { scale: 0.985, haptic: null }); list.appendChild(r);
+  });
+  var sheet = AE.bottomSheet($('sheet'), { detents: [0.5, 0.9], backdrop: $('backdrop') });
+  $('openSheet').addEventListener('click', function () { sheet.open(0); });
+  $('closeSheet').addEventListener('click', function () { sheet.close(); });
+
+  // Pile de navigation
+  var detail = $('detail'), home = $('home');
+  var nav = AE.edgeSwipeBack(detail, { under: home, onBack: function () { detail.style.display = 'none'; home.style.transform = ''; home.style.filter = ''; } });
+  $('openDetail').addEventListener('click', function () { detail.style.display = 'block'; nav.push(); });
+  $('backBtn').addEventListener('click', function () { nav.pop(0); });
+
+  // Haptique
+  $('hapticState').textContent = AE.haptics.supported() ? 'Disponible' : 'Indisponible';
+  $('hapticBtn').addEventListener('click', function () { AE.haptic('success'); });
+
+  // Onglets
+  var tabs = $('tabbar').querySelectorAll('.ae-tab'), panels = document.querySelectorAll('.tab-panel');
+  tabs.forEach(function (t, i) {
+    t.addEventListener('click', function () {
+      if (t.getAttribute('aria-selected') === 'true') { // re-tap : remonter en haut, comme iOS
+        var s = $('homeScroll'); AE.spring({ from: s.scrollTop, to: 0, duration: 0.5, bounce: 0, onUpdate: function (v) { s.scrollTop = v; } });
+        return;
+      }
+      AE.haptic('selection');
+      tabs.forEach(function (o, j) { o.setAttribute('aria-selected', j === i ? 'true' : 'false'); });
+      panels.forEach(function (p) { p.hidden = p.getAttribute('data-tab') !== String(i); });
+      var titles = ['Ergo Apple', 'Réglages', 'Profil'];
+      $('largeTitle').textContent = $('smallTitle').textContent = titles[i];
+    });
+  });
+  // Thème
+  var themes = [null, 'dark', 'light'], ti = 0;
+  $('themeBtn').addEventListener('click', function () { ti = (ti + 1) % 3; if (themes[ti]) document.documentElement.setAttribute('data-theme', themes[ti]); else document.documentElement.removeAttribute('data-theme'); });
+
+  // Préréglages ouverts depuis la fiche du Lobby (?preset=…)
+  var preset = new URLSearchParams(location.search).get('preset');
+  if (preset === 'Feuille du bas') setTimeout(function () { sheet.open(0); }, 350);
+  else if (preset === 'Retour par le bord') setTimeout(function () { detail.style.display = 'block'; nav.push(); }, 350);
+  else if (preset === 'Mode sombre') { ti = 1; document.documentElement.setAttribute('data-theme', 'dark'); }
+
+  $('rm').textContent = AE.prefersReducedMotion() ? 'Oui' : 'Non';
+
+})();
+</script>
+</body>
+</html>

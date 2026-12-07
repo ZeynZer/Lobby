@@ -52,6 +52,23 @@ export const SKILLS = [
       'Est-ce que ce texte fait IA ? Dis-moi quels passages le trahissent : [colle le texte]',
     ],
   },
+  {
+    id: 'apple-ergo', name: 'Ergo Apple', skill: 'apple-ergo',
+    color: '#0a84ff', color2: '#bf5af2',
+    tagline: 'L’ergonomie et la fluidité d’un iPhone dans tes apps web : gestes, ressorts, inertie, haptique.',
+    kind: 'Skill · ergonomie et animation',
+    created: '2026-12-07',
+    demo: 'labs/apple-ergo/',
+    techniques: ['Suivi du doigt en 1:1, sans décalage', 'Ressorts façon SwiftUI (durée + rebond) qui reprennent la vitesse du doigt', 'Projection d’inertie pour choisir cran, page ou fermeture', 'Élastique aux bords (formule d’iOS)', 'Animations interruptibles à tout moment', 'Haptique : vibration Android, astuce iOS 18+', 'Typo, couleurs, cibles 44 px et zones sûres d’iOS'],
+    targets: ['PWA et pages web', 'Refonte d’un écran existant', 'Menus et HUD de jeu', 'SwiftUI (équivalences)'],
+    triggers: ['design ergo apple', 'ergonomie Apple', 'fluide comme iOS', 'comme sur iPhone', 'plus premium façon Apple'],
+    presets: ['Feuille du bas', 'Retour par le bord', 'Mode sombre'],
+    prompts: [
+      'Design ergo apple sur le menu principal de Critical : boutons qui s’enfoncent, feuille du bas pour les réglages, haptique.',
+      'Refais la galerie de Blourr en design ergo apple : carrousel paginé, retour par le bord, feuille d’infos qu’on tire.',
+      'Rends le Lobby fluide comme iOS : grand titre qui se replie, onglets, ressorts partout.',
+    ],
+  },
 ];
 
 // Gros projets : fiche complète (liens, stack, notes, tâches).
